@@ -1,0 +1,2679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>不可接受微生物风险评估器 V4</title>
+<style>
+  :root{
+    --accent:#0f6b5c;
+    --accent-weak:#eef3f1;
+    --ink:#1a1a1a;
+    --ink-2:#3f3f3f;
+    --muted:#6f6f6f;
+    --line:#dcdcd8;
+    --bg:#fafaf8;
+    --card:#ffffff;
+    --warn:#a87418;
+    --warn-bg:#fbf3e3;
+    --danger:#a33b2b;
+    --danger-bg:#f7e9e6;
+    --ok:#2f6b4f;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    font-size:14px;
+    line-height:1.6;
+  }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{
+    background:var(--card);
+    border-bottom:1px solid var(--line);
+    padding:14px 20px;
+  }
+  .topbar-inner{
+    max-width:1080px;margin:0 auto;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{
+    width:32px;height:32px;border-radius:8px;background:var(--accent);
+    color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  }
+  .title{font-size:16px;font-weight:700;letter-spacing:.2px}
+  .ver{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;
+    background:var(--accent-weak);color:var(--accent);font-size:11px;font-weight:700;vertical-align:2px}
+  .sub{font-size:12px;color:var(--muted)}
+
+  .steps{display:flex;gap:6px;flex-wrap:wrap}
+  .step{
+    border:1px solid var(--line);background:var(--card);color:var(--ink-2);
+    padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;
+    font-family:inherit;white-space:nowrap;
+  }
+  .step:hover{border-color:#bfbfb8}
+  .step.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  /* ---------- 声明条 ---------- */
+  .notice{
+    background:var(--accent-weak);
+    border-bottom:1px solid #d9e4e0;
+    color:#2f5d52;font-size:12px;
+    padding:7px 20px;
+  }
+  .notice-inner{max-width:1080px;margin:0 auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .sep{color:#9db8b1}
+
+  /* ---------- 主体 ---------- */
+  main{max-width:1080px;margin:0 auto;padding:20px}
+  .screen{display:none}
+  .screen.active{display:block}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;
+  }
+  .card + .card{margin-top:14px}
+  .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .card-title{font-size:15px;font-weight:700}
+  .card-note{font-size:12px;color:var(--muted)}
+
+  /* ---------- 表单 ---------- */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px}
+  .field{min-width:0}
+  .field.full{grid-column:1 / -1}
+  .label{
+    display:flex;align-items:center;gap:6px;
+    font-size:13px;font-weight:600;color:var(--ink);margin-bottom:6px;
+  }
+  .req{color:var(--danger);font-weight:700}
+  .hint{font-size:12px;color:var(--muted);margin-top:5px}
+  .hint.warn{color:var(--warn)}
+
+  input[type=text],input[type=number],select{
+    width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+    background:#fff;color:var(--ink);font-size:14px;font-family:inherit;
+  }
+  input:focus,select:focus,button:focus-visible{
+    outline:2px solid rgba(15,107,92,.35);outline-offset:1px;border-color:var(--accent);
+  }
+  .row{display:flex;gap:8px;align-items:center}
+  .suffix{color:var(--muted);font-size:13px;white-space:nowrap}
+
+  /* 单选 */
+  .radios{display:flex;gap:16px;padding-top:4px}
+  .radios label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+
+  /* 多选下拉 */
+  .ms{position:relative}
+  .ms-btn{
+    width:100%;text-align:left;padding:8px 10px;border:1px solid var(--line);
+    border-radius:8px;background:#fff;font-size:14px;color:var(--ink);cursor:pointer;
+    font-family:inherit;display:flex;justify-content:space-between;align-items:center;gap:8px;
+  }
+  .ms-btn .ph{color:#9a9a95}
+  .ms-panel{
+    position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;
+    background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;
+    box-shadow:0 6px 18px rgba(0,0,0,.06);
+  }
+  .ms-panel label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:14px}
+  .ms-panel label:hover{background:#f5f5f2}
+
+  /* 信息图标 */
+  .info{
+    width:15px;height:15px;border-radius:50%;border:1px solid #b9b9b3;color:#8a8a84;
+    font-size:10px;line-height:13px;text-align:center;cursor:help;flex:0 0 auto;font-weight:600;
+  }
+
+  /* 缺项提示 */
+  .alert{
+    border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:14px;
+    border:1px solid #e2c3bb;background:var(--danger-bg);color:#8c3225;
+  }
+  .alert.warn{border-color:#e6d3ad;background:var(--warn-bg);color:#8a5e12}
+  .alert ul{margin:6px 0 0 18px;padding:0}
+  .field.invalid input[type=text],.field.invalid input[type=number],
+  .field.invalid select,.field.invalid .ms-btn{border-color:var(--danger);background:#fffafa}
+
+  /* 按钮 */
+  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+  .btn{
+    padding:9px 16px;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit;
+    border:1px solid var(--line);background:#fff;color:var(--ink-2);
+  }
+  .btn:hover{border-color:#bfbfb8}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#0c5a4e;border-color:#0c5a4e}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+  .btn.ghost:hover{color:var(--ink);background:#f2f2ee}
+
+  /* ---------- 占位屏 ---------- */
+  .placeholder{
+    border:1px dashed #cfcfc8;border-radius:var(--radius);padding:28px 20px;text-align:center;
+    color:var(--muted);background:#fcfcfa;
+  }
+  .placeholder strong{display:block;color:var(--ink-2);font-size:14px;margin-bottom:6px}
+  .badge{
+    display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;
+    background:#f1f1ec;color:#7a7a72;border:1px solid #e2e2da;margin-left:6px;
+  }
+  pre.snapshot{
+    background:#f7f7f4;border:1px solid var(--line);border-radius:8px;
+    padding:12px;font-size:12px;line-height:1.55;overflow:auto;max-height:320px;
+    font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#333;
+  }
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .chip{
+    font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid #ddd6d2;
+    background:#f6f2f0;color:#7a5a52;
+  }
+  footer{max-width:1080px;margin:0 auto;padding:10px 20px 40px;color:#9a9a95;font-size:12px}
+
+  /* ---------- 结论 ---------- */
+  .verdict{font-size:30px;font-weight:800;letter-spacing:.5px;line-height:1.25;margin:2px 0 10px}
+  .verdict.accept{color:var(--ok)}
+  .verdict.unaccept{color:var(--danger)}
+  .verdict.further{color:var(--warn)}
+  .verdict.insuff{color:var(--ink-2);font-size:24px}
+  .verdict-text{font-size:14px;color:var(--ink-2);margin:0 0 12px;border-left:3px solid var(--line);padding-left:10px}
+  .meta{font-size:12px;color:var(--muted);margin-bottom:4px}
+  .src{font-size:11px;color:#9a9a95;margin-top:6px}
+  .notes{margin:14px 0 0;padding:0;list-style:none}
+  .notes li{font-size:12px;color:var(--ink-2);padding:7px 10px;border:1px solid var(--line);border-radius:7px;margin-bottom:6px;background:#fcfcfa}
+  .notes li b{color:var(--warn);margin-right:6px;font-weight:700}
+  .empty{color:var(--muted);font-size:13px;padding:16px 0}
+
+  /* ---------- 依据：规则 ---------- */
+  .rule{display:grid;grid-template-columns:58px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #efefea}
+  .rule:last-child{border-bottom:none}
+  .rule-id{font-size:12px;font-weight:700;color:var(--muted)}
+  .rule.hit .rule-id{color:var(--danger)}
+  .rule-cond{font-size:13px;color:var(--ink)}
+  .rule-reason{font-size:12px;color:var(--muted);margin-top:2px}
+  .tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted);margin-left:6px;font-weight:500}
+  .tag.hit{color:var(--danger);border-color:#e2c3bb;background:var(--danger-bg)}
+
+  /* ---------- 依据：四维 ---------- */
+  .dims{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:4px}
+  .dim{border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}
+  .dim-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+  .dim-name{font-size:12px;color:var(--muted)}
+  .dim-score{font-size:20px;font-weight:800}
+  .dim-score span{font-size:11px;color:var(--muted);font-weight:500}
+  .dim ul{margin:8px 0 0;padding-left:16px}
+  .dim li{font-size:11px;color:var(--ink-2);line-height:1.55}
+
+  /* ---------- 编号可点击展开详情 ---------- */
+  .ref{
+    display:inline-block;cursor:pointer;font-family:ui-monospace,Consolas,monospace;
+    font-size:12px;font-weight:700;color:var(--ink-2);
+    padding:1px 6px;border-radius:4px;border:1px solid var(--line);
+    background:#f6f6f3;transition:background .15s
+  }
+  .ref:hover{background:#ebebe7;color:var(--accent)}
+  .ref.open{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .ref:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .ref-box{
+    margin:8px 0 10px;padding:12px 14px;border-radius:8px;
+    border:1px solid #d6e4df;background:#f2f6f4;font-size:12px;line-height:1.7;
+  }
+  .ref-box .ref-title{font-weight:800;color:var(--ink);margin-bottom:8px;font-size:13px}
+  .ref-box .ref-tag{
+    display:inline-block;font-size:10px;padding:1px 7px;border-radius:3px;
+    background:var(--accent);color:#fff;margin-left:8px;font-weight:600;vertical-align:middle
+  }
+  .ref-box .ref-section{margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed #cdd8d4}
+  .ref-box .ref-section:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+  .ref-box h4{
+    margin:0 0 4px;font-size:11px;color:var(--accent);font-weight:700;
+    letter-spacing:.3px
+  }
+  .ref-box .ref-section > h4::after{content:"";display:block;margin-top:3px;border-bottom:1px solid #dbe7e2}
+  .ref-box .ref-section > *:not(h4){color:var(--ink);white-space:pre-wrap}
+  .case-ref{font-size:12px;color:var(--ink-2);padding:7px 0;border-bottom:1px dashed #ecece6;line-height:1.6}
+  .case-ref:last-of-type{border-bottom:none}
+  .ref-hint{font-size:11px;color:var(--muted);margin-left:6px}
+
+  /* ---------- 依据：区间条 ---------- */
+  .band{display:flex;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+  .band div{display:flex;align-items:center;justify-content:center;font-size:11px;flex:1}
+  .band .b-low{background:#eef3f1;color:#2f6b4f}
+  .band .b-mid{background:#fbf3e3;color:#8a5e12}
+  .band .b-high{background:#f7e9e6;color:#8c3225}
+  .band-wrap{position:relative;padding-top:16px;margin-top:4px}
+  .band-mark{position:absolute;top:0;font-size:11px;color:var(--ink);transform:translateX(-50%);white-space:nowrap;text-align:center}
+  .band-mark::after{content:"";display:block;width:2px;height:30px;background:var(--ink);margin:2px auto 0}
+  /* 区间档位说明（独立于区间条） */
+  .band-keys{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .band-keys .bk{flex:1 1 160px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff}
+  .band-keys .bk .bk-label{font-size:11px;color:var(--muted);margin-bottom:2px}
+  .band-keys .bk .bk-range{font-family:ui-monospace,Consolas,monospace;font-size:14px;font-weight:700;color:var(--ink);margin-bottom:2px}
+  .band-keys .bk .bk-name{font-size:12px;font-weight:700;margin-bottom:3px}
+  .band-keys .bk .bk-desc{font-size:11px;color:var(--muted);line-height:1.5}
+  .band-keys .bk-low{border-color:#bfcdc8;background:#f8faf9}
+  .band-keys .bk-low .bk-name{color:var(--ok)}
+  .band-keys .bk-mid{border-color:#e4d3a7;background:#fdf8ed}
+  .band-keys .bk-mid .bk-name{color:var(--warn)}
+  .band-keys .bk-high{border-color:#dfb9b1;background:#fdf2ef}
+  .band-keys .bk-high .bk-name{color:var(--danger)}
+
+  @media (max-width:700px){
+    .dims{grid-template-columns:1fr 1fr}
+    .verdict{font-size:26px}
+  }
+  @media (max-width:420px){
+    .dims{grid-template-columns:1fr}
+  }
+
+  /* ---------- 评测 ---------- */
+  .summary{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px}
+  .summary .big{font-size:28px;font-weight:800}
+  .summary .big span{font-size:13px;color:var(--muted);font-weight:500}
+  .dist{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+  .dist .d{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:3px 9px;color:var(--ink-2)}
+  table.cases{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
+  table.cases th{text-align:left;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.cases td{padding:6px 8px;border-bottom:1px solid #f2f2ee;vertical-align:top}
+  table.cases td.id{font-family:ui-monospace,Consolas,monospace;color:var(--ink-2);white-space:nowrap}
+  .pass{color:var(--ok);font-weight:700}
+  .fail{color:var(--danger);font-weight:700}
+  .pending{color:var(--muted);font-weight:700}
+  .scroll{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+
+  /* ---------- 评测：BadCase 闭环 ---------- */
+  .filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0 6px}
+  .filter-bar label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px}
+  .filter-bar select{padding:5px 8px;font-size:12px;width:auto}
+  .filter-bar input[type=checkbox]{margin:0}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+  .tools .btn{padding:5px 12px;font-size:12px}
+  table.cases td.diff{font-family:ui-monospace,Consolas,monospace;font-size:11px;white-space:nowrap}
+  table.cases tr.unexpected{background:#fff3e6}
+  .diff-wrap{margin-top:14px}
+  .diff-wrap .scroll{max-height:300px}
+  .empty-row{text-align:center;color:var(--muted);padding:20px;font-size:13px}
+  .note{font-size:11px;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* 规则微调：用于回归对比时制造"改前 / 改后" */
+  .tune{border:1px dashed #cfcfc8;border-radius:8px;padding:10px 12px;margin:10px 0 6px;background:#fcfcfa}
+  .tune-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;cursor:pointer;user-select:none}
+  .tune-head .title{font-size:13px;font-weight:700;color:var(--ink-2)}
+  .tune-body{display:none;grid-template-columns:1fr 1fr;gap:8px 14px;padding-top:4px}
+  .tune.open .tune-body{display:grid}
+  .tune-body label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .tune-body input[type=number]{width:56px;padding:4px 6px;font-size:12px;text-align:right}
+  .tune-readonly{grid-column:1 / -1;font-size:12px;color:var(--muted);line-height:1.8;
+    padding:4px 0 6px;border-bottom:1px dashed #e5e5de;margin-bottom:2px}
+  .tune-readonly b{color:var(--ink-2);font-weight:700}
+  .tune-switch{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:12px;
+    color:var(--ink-2);padding:3px 0;cursor:pointer}
+  .tune-switch input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+  .tune-note{grid-column:1 / -1;font-size:11px;color:var(--muted);line-height:1.6;padding-top:1px}
+  .tune-actions{grid-column:1 / -1;display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+  .tune .btn{padding:4px 12px;font-size:12px}
+
+  /* ---------- 物种卡 ---------- */
+  .species-disclaimer{
+    margin:10px 0 12px;padding:9px 12px;border-left:3px solid var(--warn);
+    background:#fdf8ed;color:#7a5a1e;font-size:12px;line-height:1.6;border-radius:0 6px 6px 0
+  }
+  .species-search{display:flex;gap:8px;align-items:center}
+  .species-search input{
+    flex:1;min-width:220px;padding:9px 11px;border:1px solid #d9d9d2;border-radius:8px;
+    font:inherit;font-size:13px;background:#fff;color:var(--ink)
+  }
+  .species-search input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  .species-hit{font-size:12px;color:var(--muted);margin:8px 0 2px;line-height:1.6}
+  .species-hit b{color:var(--accent)}
+  .species-quick{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0 2px;font-size:11px;color:var(--muted)}
+  .species-chip{padding:2px 9px;border-radius:999px;border:1px solid #d9d9d2;background:#fff;
+    color:var(--ink-2);font-size:11px;cursor:pointer;font:inherit;font-weight:600}
+  .species-chip:hover{border-color:var(--accent);color:var(--accent)}
+  .species-chip.has-diff{border-color:#dfb9b1;background:#fdf2ef;color:var(--danger)}
+  .species-chip.has-diff:hover{background:var(--danger);border-color:var(--danger);color:#fff}
+  .chip-diff{display:inline-block;margin-left:4px;padding:0 4px;border-radius:999px;
+    background:#fff;color:var(--danger);font-size:9px;font-weight:700}
+  .species-chip.has-diff:hover .chip-diff{background:rgba(255,255,255,.22);color:#fff}
+  .species-quick-note{color:var(--muted);font-size:11px;line-height:1.6}
+  .species-collapsed{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 12px;border:1px dashed #d9d9d2;border-radius:8px;background:#fcfcfa;margin:8px 0}
+  .species-collapsed span{font-size:13px;color:var(--ink-2)}
+  .jump-hint{margin-top:8px;padding:8px 11px;border-radius:7px;background:#f7f8f6;
+    border:1px dashed #d9ded9;color:#5f6d63;font-size:12px;line-height:1.6}
+  .species-card{
+    margin-top:16px;border:1px solid var(--line);border-radius:12px;
+    background:var(--card);padding:16px 16px 12px
+  }
+  .species-card-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .species-zh{font-size:17px;font-weight:800;color:var(--ink)}
+  .species-latin{font-size:13px;font-style:italic;color:var(--muted);margin-top:2px}
+  .species-id{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted);
+    background:#f6f6f3;border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+  .species-badge{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;
+    background:var(--accent-weak);color:var(--accent);font-size:10px;font-weight:700;vertical-align:2px}
+  .species-badge.conflict{background:#fdf2ef;color:var(--danger);border:1px solid #dfb9b1}
+  .species-sections{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .species-sec{border:1px solid #ecece6;border-radius:9px;padding:10px 12px;background:#fcfcfa}
+  .species-sec h3{margin:0 0 6px;font-size:12px;color:var(--ink);letter-spacing:.2px}
+  .field-row{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:5px 0;border-bottom:1px dashed #efeee9}
+  .field-row:last-child{border-bottom:none}
+  .field-label{font-size:11px;color:var(--muted);line-height:1.6}
+  .field-val{font-size:12px;color:var(--ink-2);line-height:1.6;min-width:0}
+  .field-line{padding:1px 0}
+  .field-missing{color:#aaa9a2}
+  .conflict-badge{display:inline-block;margin-bottom:3px;padding:1px 7px;border-radius:3px;
+    background:#fdf2ef;color:var(--danger);border:1px solid #dfb9b1;font-size:10px;font-weight:700}
+  .src-tag{
+    display:inline-block;margin-left:5px;padding:0 6px;border-radius:4px;font-size:10px;
+    border:1px solid #cdd8d4;background:#f2f6f4;color:var(--accent);text-decoration:none;
+    white-space:nowrap;line-height:1.7;vertical-align:1px
+  }
+  .src-tag:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .src-task{background:#f3f3f0;border-color:#deded7;color:#8a8a83;cursor:default}
+  .species-sources{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+  .species-sources-title{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px}
+  .src-item{font-size:11px;color:var(--muted);line-height:1.7;padding:2px 0}
+  .src-item .src-type{display:inline-block;min-width:96px;color:#8a8a83}
+  .src-item a{color:var(--accent);text-decoration:none}
+  .src-item a:hover{text-decoration:underline}
+  .species-empty{padding:24px;text-align:center;color:var(--muted);font-size:13px}
+  @media (max-width:860px){
+    .species-sections{grid-template-columns:1fr}
+    .field-row{grid-template-columns:80px 1fr}
+  }
+
+  /* ---------- 打磨：表格表头固定 / 窄屏步骤条 / 打印 ---------- */
+  .scroll table.cases thead th{position:sticky;top:0;background:var(--card);z-index:1}
+  @media (max-width:480px){
+    .steps{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+    .step{text-align:center}
+    .topbar-inner{gap:10px}
+  }
+  @media print{
+    .topbar,.actions,.notice,footer{display:none !important}
+    body{background:#fff}
+    .card{border:none;padding:0}
+    .screen{display:block !important}
+    .scroll{max-height:none;overflow:visible;border:none}
+  }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:700px){
+    .grid{grid-template-columns:1fr}
+    .step{padding:5px 10px;font-size:12px}
+    main{padding:14px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo">微</div>
+      <div>
+        <div class="title">不可接受微生物风险评估器<span class="ver">V4</span></div>
+        <div class="sub">输入 10 个字段 → 三档结论 → 可回溯依据</div>
+      </div>
+    </div>
+    <nav class="steps" aria-label="步骤">
+      <button class="step active" data-step="1" type="button">1 输入</button>
+      <button class="step" data-step="2" type="button">2 结论</button>
+      <button class="step" data-step="3" type="button">3 依据</button>
+      <button class="step" data-step="4" type="button">4 评测</button>
+      <button class="step" data-step="5" type="button">5 物种卡</button>
+    </nav>
+  </div>
+</header>
+
+<div class="notice">
+  <div class="notice-inner">
+    <span>权重为示意，非官方标准</span>
+    <span class="sep">·</span>
+    <span>本工具为判定辅助，不替代 QA 签字</span>
+  </div>
+</div>
+
+<main>
+
+  <!-- ============ 屏 1 输入 ============ -->
+  <section class="screen active" id="screen-1">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">输入</div>
+          <div class="card-note">10 个字段 · 8 个必填（<span class="req">*</span>）· 2 个选填</div>
+        </div>
+        <button class="btn" type="button" id="btn-demo">载入示例数据</button>
+      </div>
+
+      <div id="form-alert"></div>
+
+      <div class="grid">
+        <!-- 1 物种名 -->
+        <div class="field" data-field="species">
+          <div class="label">物种名 <span class="req">*</span></div>
+          <input type="text" id="f-species" list="species-list" placeholder="拉丁名或中文名" autocomplete="off">
+          <datalist id="species-list">
+            <option value="洋葱伯克霍尔德菌复合体（Burkholderia cepacia complex）"></option>
+            <option value="铜绿假单胞菌（Pseudomonas aeruginosa）"></option>
+            <option value="金黄色葡萄球菌（Staphylococcus aureus）"></option>
+            <option value="大肠埃希菌（Escherichia coli）"></option>
+            <option value="肺炎克雷伯菌（Klebsiella pneumoniae）"></option>
+            <option value="阴沟肠杆菌（Enterobacter cloacae）"></option>
+            <option value="嗜麦芽窄食单胞菌（Stenotrophomonas maltophilia）"></option>
+            <option value="表皮葡萄球菌（Staphylococcus epidermidis）"></option>
+            <option value="蜡样芽孢杆菌（Bacillus cereus）"></option>
+            <option value="白色念珠菌（Candida albicans）"></option>
+            <option value="黑曲霉（Aspergillus niger）"></option>
+            <option value="罗尔斯通菌（Ralstonia pickettii）"></option>
+            <option value="鲍曼不动杆菌（Acinetobacter baumannii）"></option>
+            <option value="粪肠球菌（Enterococcus faecalis）"></option>
+            <option value="枯草芽孢杆菌（Bacillus subtilis）"></option>
+          </datalist>
+          <div class="hint">示例：洋葱伯克霍尔德菌复合体（Burkholderia cepacia complex）</div>
+        </div>
+
+        <!-- 2 反复检出 -->
+        <div class="field" data-field="repeated">
+          <div class="label">
+            产品中是否反复检出 <span class="req">*</span>
+            <span class="info" title="此项为人工判定输入（程序不比对限度）">i</span>
+          </div>
+          <div class="radios">
+            <label><input type="radio" name="repeated" value="yes"> 是</label>
+            <label><input type="radio" name="repeated" value="no"> 否</label>
+          </div>
+          <div class="hint" id="hint-repeated">选"是"时建议补充检出频率</div>
+        </div>
+
+        <!-- 3 是否超标 -->
+        <div class="field" data-field="overlimit">
+          <div class="label">
+            是否超标 <span class="req">*</span>
+            <span class="info" title="此项为人工判定输入（程序不比对限度）">i</span>
+          </div>
+          <div class="radios">
+            <label><input type="radio" name="overlimit" value="yes"> 是</label>
+            <label><input type="radio" name="overlimit" value="no"> 否</label>
+          </div>
+          <div class="hint">按你适用的药典限度判断后填写；程序不判断限度</div>
+        </div>
+
+        <!-- 4 检出频率 -->
+        <div class="field" data-field="frequency">
+          <div class="label">检出频率 <span class="badge">选填</span></div>
+          <div class="row">
+            <input type="number" id="f-frequency" min="0" max="100" step="1" placeholder="例如 25">
+            <span class="suffix">%</span>
+          </div>
+          <div class="hint">示例：近 12 个月 20 批中 5 批检出 = 25%；未填会在结论中标注</div>
+        </div>
+
+        <!-- 5 产品性质改变 -->
+        <div class="field" data-field="property">
+          <div class="label">
+            产品性质改变 <span class="req">*</span>
+            <span class="info" title="此项为人工判定输入（程序不比对限度）">i</span>
+          </div>
+          <select id="f-property">
+            <option value="">请选择</option>
+            <option value="none">无变化</option>
+            <option value="appearance">性状改变</option>
+            <option value="antimicrobial">抑菌性下降</option>
+            <option value="other">其他</option>
+          </select>
+          <div class="hint">指微生物污染是否已影响到产品本身</div>
+        </div>
+
+        <!-- 6 产品剂型 -->
+        <div class="field" data-field="dosage">
+          <div class="label">产品剂型 <span class="req">*</span></div>
+          <select id="f-dosage">
+            <option value="">请选择</option>
+            <option value="oral_liquid">口服液</option>
+            <option value="tablet">片剂</option>
+            <option value="capsule">胶囊</option>
+            <option value="ointment">软膏</option>
+            <option value="injection">注射剂</option>
+            <option value="api">原料药</option>
+            <option value="excipient">辅料</option>
+            <option value="other">其他</option>
+          </select>
+          <div class="hint">示例：口服溶液剂选"口服液"</div>
+        </div>
+
+        <!-- 7 水活度 -->
+        <div class="field" data-field="aw">
+          <div class="label">产品水活度 <span class="badge">选填</span></div>
+          <div class="row">
+            <input type="number" id="f-aw" min="0" max="1" step="0.01" placeholder="例如 0.98">
+            <span class="suffix">aw</span>
+          </div>
+          <div class="hint">示例：口服液约 0.98，固体片剂常 &lt;0.6；未测可留空</div>
+        </div>
+
+        <!-- 8 给药途径 -->
+        <div class="field" data-field="route">
+          <div class="label">给药途径 <span class="req">*</span></div>
+          <select id="f-route">
+            <option value="">请选择</option>
+            <option value="oral">口服</option>
+            <option value="topical">外用</option>
+            <option value="inhalation">吸入</option>
+            <option value="injection">注射</option>
+            <option value="mucosal">黏膜</option>
+            <option value="other">其他</option>
+          </select>
+          <div class="hint">示例：外用软膏选"外用"</div>
+        </div>
+
+        <!-- 9 应用人群 -->
+        <div class="field" data-field="population">
+          <div class="label">应用人群 <span class="req">*</span><span class="badge">可多选</span></div>
+          <div class="ms" id="ms-population">
+            <button type="button" class="ms-btn" aria-expanded="false">
+              <span class="ph">请选择</span>
+              <span aria-hidden="true">▾</span>
+            </button>
+            <div class="ms-panel" hidden>
+              <label><input type="checkbox" name="population" value="adult"> 成人</label>
+              <label><input type="checkbox" name="population" value="child"> 儿童</label>
+              <label><input type="checkbox" name="population" value="immuno"> 免疫低下人群</label>
+              <label><input type="checkbox" name="population" value="neonate"> 新生儿</label>
+              <label><input type="checkbox" name="population" value="other"> 其他</label>
+            </div>
+          </div>
+          <div class="hint">示例：仅成人用药勾"成人"；儿童用药需另勾"儿童"</div>
+        </div>
+
+        <!-- 10 决策树类型 -->
+        <div class="field full" data-field="tree">
+          <div class="label">决策树类型 <span class="req">*</span></div>
+          <select id="f-tree">
+            <option value="">请选择</option>
+            <option value="nonsterile">非无菌制剂</option>
+            <option value="api">原料药</option>
+            <option value="excipient">辅料</option>
+            <option value="other">其他</option>
+          </select>
+          <div class="hint">示例：成品制剂选"非无菌制剂"，外购原粉选"原料药"，辅料选"辅料"（本版四类共用同一套判定细则）</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" type="button" id="btn-submit">提交并查看结果</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 屏 2 结论 ============ -->
+  <section class="screen" id="screen-2">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">结论</div>
+        <div class="card-note" id="result-version">配置版本 —</div>
+      </div>
+      <div id="result-block">
+        <div class="empty">请先在输入屏提交表单。</div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" data-go="1">返回修改</button>
+        <button class="btn primary" type="button" data-go="3">查看依据</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 屏 3 依据 ============ -->
+  <section class="screen" id="screen-3">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">依据</div>
+        <div class="card-note">规则命中状态 · 四维得分来源 · 缺失与提示 · 编号可点击</div>
+      </div>
+      <div id="basis-block">
+        <div class="empty">请先在输入屏提交表单。</div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" data-go="2">返回结论</button>
+        <button class="btn primary" type="button" data-go="4">进入评测</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 屏 4 评测 ============ -->
+  <section class="screen" id="screen-4">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">评测</div>
+        <div class="card-note" id="eval-version">配置版本 — · 用例版本 —</div>
+      </div>
+      <div id="eval-block">
+        <div class="empty">进入本屏时自动跑批。</div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" id="btn-rerun">重跑</button>
+        <button class="btn primary" type="button" data-go="1">回到输入</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 屏 5 物种卡 ============ -->
+  <section class="screen" id="screen-5">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">物种卡</div>
+          <div class="card-note">5 个示范物种 · 六类字段 · 有出处可点开</div>
+        </div>
+      </div>
+      <div class="species-collapsed" id="species-entry">
+        <span>查看 5 个示范物种（按论文口径，非完整知识库）</span>
+        <button class="btn" type="button" id="btn-species-expand">展开</button>
+      </div>
+      <div id="species-expanded" hidden>
+        <div class="species-disclaimer">本页为 5 个物种的示范卡，字段结构按论文口径，非完整知识库。</div>
+        <div class="species-search">
+          <input type="text" id="species-search" autocomplete="off"
+            placeholder="输入中文名、拉丁名或异名，例如：铜绿假单胞菌 / Pseudomonas aeruginosa / Pseudomonas pyocyanea">
+          <button class="btn" type="button" id="btn-species-reset">清空</button>
+        </div>
+        <div class="species-hit" id="species-search-hint">选择下方物种，或输入中文名、拉丁名、异名。</div>
+        <div class="species-quick" id="species-chips">
+          <span>快速查看：</span>
+          <button class="species-chip" type="button" data-species-query="皮氏罗尔斯通氏菌">皮氏罗尔斯通氏菌</button>
+          <button class="species-chip has-diff" type="button" data-species-query="铜绿假单胞菌">铜绿假单胞菌<span class="chip-diff">差异</span></button>
+          <button class="species-chip" type="button" data-species-query="金黄色葡萄球菌">金黄色葡萄球菌</button>
+          <button class="species-chip has-diff" type="button" data-species-query="蜡样芽孢杆菌">蜡样芽孢杆菌<span class="chip-diff">差异</span></button>
+          <button class="species-chip" type="button" data-species-query="大肠埃希菌">大肠埃希菌</button>
+        </div>
+        <div class="species-quick-note">铜绿假单胞菌、蜡样芽孢杆菌含来源差异，可看「2 形态与生理」的「需氧情况」。</div>
+        <div id="species-cards"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  单文件 · 无外部依赖 · 双击可开，也可挂链接给他人点开
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var state = {
+    step: 1,
+    data: null,
+    result: null,
+    evalRun: null,
+    evalBaseline: null,     // 改前快照（只存结论键，用于 diff）
+    evalFilter: { type: "", group: "", onlyDiff: false },
+    tuneOpen: false,        // 规则微调面板折叠状态
+    speciesQuery: "",       // 物种卡搜索词
+    speciesExpanded: false  // 物种卡默认折叠
+  };
+
+  /* ---------- 导航 ---------- */
+  function go(step) {
+    state.step = step;
+    document.querySelectorAll(".screen").forEach(function (el) {
+      el.classList.toggle("active", el.id === "screen-" + step);
+    });
+    document.querySelectorAll(".step").forEach(function (el) {
+      el.classList.toggle("active", Number(el.dataset.step) === step);
+    });
+    if (step === 4) ensureEval();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  document.querySelectorAll(".step").forEach(function (el) {
+    el.addEventListener("click", function () { go(Number(el.dataset.step)); });
+  });
+  document.querySelectorAll("[data-go]").forEach(function (el) {
+    el.addEventListener("click", function () { go(Number(el.dataset.go)); });
+  });
+
+  /* ---------- 多选下拉 ---------- */
+  var ms = document.getElementById("ms-population");
+  var msBtn = ms.querySelector(".ms-btn");
+  var msPanel = ms.querySelector(".ms-panel");
+
+  msBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var open = !msPanel.hasAttribute("hidden");
+    if (open) {
+      msPanel.setAttribute("hidden", "");
+      msBtn.setAttribute("aria-expanded", "false");
+    } else {
+      msPanel.removeAttribute("hidden");
+      msBtn.setAttribute("aria-expanded", "true");
+    }
+  });
+  document.addEventListener("click", function () {
+    msPanel.setAttribute("hidden", "");
+    msBtn.setAttribute("aria-expanded", "false");
+  });
+  msPanel.addEventListener("click", function (e) { e.stopPropagation(); });
+  msPanel.querySelectorAll("input").forEach(function (cb) {
+    cb.addEventListener("change", syncPopulationLabel);
+  });
+
+  function selectedPopulation() {
+    return Array.prototype.slice
+      .call(document.querySelectorAll('input[name="population"]:checked'))
+      .map(function (cb) { return cb.value; });
+  }
+
+  function syncPopulationLabel() {
+    var vals = selectedPopulation();
+    var ph = msBtn.querySelector(".ph");
+    if (!vals.length) {
+      ph.textContent = "请选择";
+      ph.classList.add("ph");
+      return;
+    }
+    var map = { adult: "成人", child: "儿童", immuno: "免疫低下人群", neonate: "新生儿", other: "其他" };
+    ph.textContent = vals.map(function (v) { return map[v] || v; }).join("、");
+    ph.classList.remove("ph");
+  }
+
+  /* ---------- 字段读取 ---------- */
+  function radioVal(name) {
+    var el = document.querySelector('input[name="' + name + '"]:checked');
+    return el ? el.value : "";
+  }
+
+  function readForm() {
+    var f = document.getElementById("f-frequency").value;
+    var aw = document.getElementById("f-aw").value;
+    return {
+      species: document.getElementById("f-species").value.trim(),
+      repeatedDetection: radioVal("repeated"),
+      overLimit: radioVal("overlimit"),
+      detectionRate: f === "" ? null : Number(f),
+      propertyChange: document.getElementById("f-property").value,
+      dosageForm: document.getElementById("f-dosage").value,
+      waterActivity: aw === "" ? null : Number(aw),
+      route: document.getElementById("f-route").value,
+      population: selectedPopulation(),
+      decisionTree: document.getElementById("f-tree").value
+    };
+  }
+
+  /* ---------- 校验 ---------- */
+  var LABELS = {
+    species: "物种名",
+    repeatedDetection: "产品中是否反复检出",
+    overLimit: "是否超标",
+    propertyChange: "产品性质改变",
+    dosageForm: "产品剂型",
+    route: "给药途径",
+    population: "应用人群",
+    decisionTree: "决策树类型"
+  };
+
+  function setInvalid(fieldKey, on) {
+    var wrap = document.querySelector('[data-field="' + fieldKey + '"]');
+    if (wrap) wrap.classList.toggle("invalid", !!on);
+  }
+
+  function validate(d) {
+    var missing = [];
+    Object.keys(LABELS).forEach(function (k) {
+      var v = d[k];
+      var empty = Array.isArray(v) ? v.length === 0 : (v === "" || v === null || v === undefined);
+      setInvalid(k, empty);
+      if (empty) missing.push(k);
+    });
+    return missing;
+  }
+
+  function showFormAlert(missing) {
+    var box = document.getElementById("form-alert");
+    if (!missing.length) { box.innerHTML = ""; return; }
+    var names = missing.map(function (k) { return LABELS[k]; });
+    box.innerHTML =
+      '<div class="alert">还缺 ' + names.length + ' 项：' + names.join("、") +
+      '<ul><li>关键字段缺失时不出结论，只列缺项。</li></ul></div>';
+  }
+
+  /* ---------- 软提示 ---------- */
+  var freqInput = document.getElementById("f-frequency");
+  function updateSoftHints() {
+    var repeated = radioVal("repeated");
+    var freq = freqInput.value.trim();
+    var hint = document.getElementById("hint-repeated");
+    var conflictBox = document.getElementById("form-alert");
+
+    // 选"是"时提示补频率
+    if (repeated === "yes") {
+      hint.classList.add("warn");
+      hint.textContent = "已选反复检出，建议补充检出频率";
+    } else {
+      hint.classList.remove("warn");
+      hint.textContent = '选"是"时建议补充检出频率';
+    }
+
+    // 冲突：频率为 0 且 反复检出=是
+    var existing = document.getElementById("conflict-alert");
+    if (existing) existing.remove();
+    if (repeated === "yes" && freq !== "" && Number(freq) === 0) {
+      var div = document.createElement("div");
+      div.className = "alert warn";
+      div.id = "conflict-alert";
+      div.innerHTML = '检出频率为 0 与"反复检出=是"存在冲突，请核对；冲突未解决前不出结论。';
+      conflictBox.appendChild(div);
+    }
+  }
+  freqInput.addEventListener("input", updateSoftHints);
+  document.querySelectorAll('input[name="repeated"]').forEach(function (el) {
+    el.addEventListener("change", updateSoftHints);
+  });
+
+  /* ============================================================
+     M1 判定引擎（纯函数层，不接触 DOM）
+     ============================================================ */
+
+  var CONFIG = {
+    version: "v4",
+    bands: { low: [0, 6], mid: [7, 13], high: [14, 20] },
+    dimWeights: { S1: 0.25, S2: 0.25, S3: 0.25, S4: 0.25 },
+    maxPerDim: 5,
+    speciesDefaultScore: 2,
+    partialCountsAsYes: true,
+    thresholds: { rateHigh: 20, rateMid: 5, awHigh: 0.91, awMid: 0.86, awLow: 0.6 },
+    scores: {
+      // S1 菌株性质：生物学特性（封顶 3）＋ 检出证据（封顶 2）
+      membrane: 2, biofilm: 1, opportunistic: 1, bsl2: 1, bioCap: 3,
+      rateHigh: 2, rateMid: 1, repeated: 1, evidenceCap: 2,
+      // S2 产品特性
+      dosage: { oral_liquid: 1, ointment: 1 },
+      awHigh: 2, awMid: 1, awLow: 1,
+      property: { appearance: 2, antimicrobial: 1, other: 1 },
+      // S3 给药途径（单独成一维，档位拉开）
+      route: { injection: 5, inhalation: 5, mucosal: 5, topical: 2, oral: 1, other: 1 },
+      // S4 应用人群（单独成一维，多选取最高风险档）
+      population: { neonate: 5, immuno: 4, child: 2, adult: 1, other: 1 }
+    }
+  };
+
+  /* CONFIG 默认值深拷贝（用于规则微调的"恢复默认"） */
+  var CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
+
+  /* 物种属性表（47 条）
+     列序：[中文名, 拉丁名, 药典关注, 穿透0.22μm, 生物膜, 条件致病, BSL, 置信度]
+     1=是 / 0=否 / 2=部分（部分按"是"计，见 CONFIG.partialCountsAsYes） */
+  var SPECIES = [
+    ["金黄色葡萄球菌", "Staphylococcus aureus", 1, 0, 1, 1, 2, "A"],
+    ["铜绿假单胞菌", "Pseudomonas aeruginosa", 1, 0, 1, 1, 2, "A"],
+    ["大肠埃希菌", "Escherichia coli", 1, 0, 2, 1, 2, "A"],
+    ["沙门菌", "Salmonella enterica", 1, 0, 1, 1, 2, "A"],
+    ["白色念珠菌", "Candida albicans", 1, 0, 1, 1, 2, "A"],
+    ["生孢梭菌", "Clostridium sporogenes", 1, 0, 1, 0, 2, "B"],
+    ["洋葱伯克霍尔德菌复合体", "Burkholderia cepacia complex", 1, 0, 1, 1, 2, "B"],
+    ["皮氏罗尔斯通菌", "Ralstonia pickettii", 0, 0, 1, 1, 1, "B"],
+    ["嗜麦芽窄食单胞菌", "Stenotrophomonas maltophilia", 0, 0, 1, 1, 2, "B"],
+    ["少动鞘氨醇单胞菌", "Sphingomonas paucimobilis", 0, 0, 1, 1, 2, "B"],
+    ["扭脱甲基杆菌", "Methylobacterium extorquens", 0, 0, 1, 1, 1, "C"],
+    ["食酸代尔夫特菌", "Delftia acidovorans", 0, 0, 1, 1, 1, "B"],
+    ["睾酮丛毛单胞菌", "Comamonas testosteroni", 0, 0, 1, 1, 1, "B"],
+    ["木糖氧化无色杆菌", "Achromobacter xylosoxidans", 0, 0, 1, 1, 2, "B"],
+    ["脑膜败血伊丽莎白菌", "Elizabethkingia meningoseptica", 0, 0, 1, 1, 2, "B"],
+    ["吲哚金黄杆菌", "Chryseobacterium indologenes", 0, 0, 1, 1, 2, "B"],
+    ["缺陷短波单胞菌", "Brevundimonas diminuta", 0, 0, 0, 1, 1, "B"],
+    ["表皮葡萄球菌", "Staphylococcus epidermidis", 0, 0, 1, 1, 2, "A"],
+    ["溶血葡萄球菌", "Staphylococcus haemolyticus", 0, 0, 1, 1, 2, "B"],
+    ["粪肠球菌", "Enterococcus faecalis", 0, 0, 1, 1, 2, "B"],
+    ["藤黄微球菌", "Micrococcus luteus", 0, 0, 0, 0, 1, "B"],
+    ["嗜根考克氏菌", "Kocuria rhizophila", 0, 0, 0, 0, 1, "C"],
+    ["痤疮丙酸杆菌", "Cutibacterium acnes", 0, 0, 1, 1, 1, "B"],
+    ["枯草芽孢杆菌", "Bacillus subtilis", 0, 0, 1, 0, 1, "A"],
+    ["蜡样芽孢杆菌", "Bacillus cereus", 0, 0, 1, 1, 2, "A"],
+    ["巨大芽孢杆菌", "Bacillus megaterium", 0, 0, 1, 0, 1, "B"],
+    ["嗜热脂肪地芽孢杆菌", "Geobacillus stearothermophilus", 0, 0, 1, 0, 1, "B"],
+    ["多粘类芽孢杆菌", "Paenibacillus polymyxa", 0, 0, 1, 0, 1, "C"],
+    ["肺炎克雷伯菌", "Klebsiella pneumoniae", 0, 0, 1, 1, 2, "A"],
+    ["阴沟肠杆菌", "Enterobacter cloacae", 0, 0, 1, 1, 2, "B"],
+    ["粘质沙雷菌", "Serratia marcescens", 0, 0, 1, 1, 2, "B"],
+    ["弗氏柠檬酸杆菌", "Citrobacter freundii", 0, 0, 1, 1, 2, "B"],
+    ["成团泛菌", "Pantoea agglomerans", 0, 0, 1, 1, 1, "B"],
+    ["奇异变形杆菌", "Proteus mirabilis", 0, 0, 1, 1, 2, "B"],
+    ["鲍曼不动杆菌", "Acinetobacter baumannii", 0, 0, 1, 1, 2, "A"],
+    ["唐菖蒲伯克霍尔德菌", "Burkholderia gladioli", 0, 0, 1, 1, 2, "C"],
+    ["潘多拉菌属", "Pandoraea sp.", 0, 0, 1, 1, 2, "C"],
+    ["荧光假单胞菌", "Pseudomonas fluorescens", 0, 0, 1, 1, 1, "B"],
+    ["热带念珠菌", "Candida tropicalis", 0, 0, 1, 1, 2, "B"],
+    ["耳念珠菌", "Candida auris", 0, 0, 1, 1, 2, "C"],
+    ["黑曲霉", "Aspergillus niger", 0, 0, 1, 1, 1, "A"],
+    ["巴西曲霉", "Aspergillus brasiliensis", 0, 0, 1, 1, 1, "B"],
+    ["产黄青霉", "Penicillium chrysogenum", 0, 0, 1, 1, 1, "B"],
+    ["匍枝根霉", "Rhizopus stolonifer", 0, 0, 1, 1, 1, "C"],
+    ["龟分枝杆菌", "Mycobacterium chelonae", 0, 0, 1, 1, 2, "B"],
+    ["脓肿分枝杆菌", "Mycobacterium abscessus", 0, 0, 1, 1, 2, "B"],
+    ["支原体（属）", "Mycoplasma spp.", 0, 1, 1, 1, 2, "B"]
+  ];
+
+  function normKey(s) {
+    return String(s || "").toLowerCase().replace(/[（）()]/g, "").replace(/\s+/g, "");
+  }
+
+  var SPECIES_INDEX = {};
+  SPECIES.forEach(function (r) {
+    var o = { zh: r[0], la: r[1], pharm: !!r[2], membrane: !!r[3], biofilm: r[4], opp: r[5], bsl: r[6], conf: r[7] };
+    SPECIES_INDEX[normKey(r[0])] = o;
+    SPECIES_INDEX[normKey(r[1])] = o;
+  });
+
+  // 联想列表直接由物种表生成，避免静态选项与属性表命名不一致
+  (function fillDatalist() {
+    var dl = document.getElementById("species-list");
+    if (!dl) return;
+    dl.innerHTML = "";
+    SPECIES.forEach(function (r) {
+      var opt = document.createElement("option");
+      opt.value = r[0] + "（" + r[1] + "）";
+      dl.appendChild(opt);
+    });
+  })();
+
+  function lookupSpecies(text) {
+    var t = normKey(text);
+    if (!t) return null;
+    if (SPECIES_INDEX[t]) return SPECIES_INDEX[t];
+    var keys = Object.keys(SPECIES_INDEX);
+    for (var k = 0; k < keys.length; k++) {
+      if (t.indexOf(keys[k]) >= 0) return SPECIES_INDEX[keys[k]];
+      // 只允许足够长的片段反向匹配，避免"菌"字命中任意条目
+      if (t.length >= 5 && keys[k].indexOf(t) >= 0) return SPECIES_INDEX[keys[k]];
+    }
+    return null;
+  }
+
+  /* 硬线：条件与原文逐字对应，不加额外条件 */
+  var RULES = [
+    {
+      id: "H1", cond: "是否超标＝是",
+      reason: "检出已超出限度要求，不再进入可接受性评估",
+      source: "manual",
+      test: function (i) { return i.overLimit === "yes"; }
+    },
+    {
+      id: "H2", cond: "反复检出＝是 且 产品性质改变≠无变化",
+      reason: "已在产品中定殖，且已对产品造成可观察影响",
+      source: "manual",
+      test: function (i) { return i.repeatedDetection === "yes" && i.propertyChange !== "none"; }
+    },
+    {
+      id: "H3", cond: "给药途径＝注射或吸入 且 人群含免疫低下／新生儿",
+      reason: "高风险暴露与高风险人群同时成立",
+      source: "manual",
+      test: function (i) {
+        var hp = i.population.indexOf("immuno") >= 0 || i.population.indexOf("neonate") >= 0;
+        return (i.route === "injection" || i.route === "inhalation") && hp;
+      }
+    }
+  ];
+
+  var LABEL = {
+    dosage: { oral_liquid: "口服液", tablet: "片剂", capsule: "胶囊", ointment: "软膏", injection: "注射剂", api: "原料药", excipient: "辅料", other: "其他" },
+    property: { none: "无变化", appearance: "性状改变", antimicrobial: "抑菌性下降", other: "其他" },
+    route: { oral: "口服", topical: "外用", inhalation: "吸入", injection: "注射", mucosal: "黏膜", other: "其他" },
+    population: { adult: "成人", child: "儿童", immuno: "免疫低下人群", neonate: "新生儿", other: "其他" }
+  };
+
+  function addFlag(out, val, name, pts) {
+    if (val === 1) { out.push(name + "＝是 +" + pts); return pts; }
+    if (val === 2) {
+      if (CONFIG.partialCountsAsYes) { out.push(name + "＝部分，按是计 +" + pts); return pts; }
+      out.push(name + "＝部分 +0"); return 0;
+    }
+    out.push(name + "＝否 +0"); return 0;
+  }
+
+  /* 四维口径说明：依据屏点击维度时展开 */
+  var DIM_META = {
+    S1: {
+      name: "菌株性质",
+      fields: "物种名、产品中是否反复检出、检出频率",
+      what: "菌种生物学特性（能否穿透 0.22 μm 滤膜、能否形成生物膜、是否条件致病、生物安全等级）＋检出证据（反复检出、检出频率）",
+      risk: "缺了它：菌株本身的危害与污染证据都无从判断，总分会被系统性低估，落到低区的结论最不可靠。"
+    },
+    S2: {
+      name: "产品特性",
+      fields: "产品剂型、产品水活度、产品性质改变",
+      what: "产品本身是否支持微生物存活与增殖：剂型的含水形态、水活度、以及污染是否已经影响到产品",
+      risk: "缺了它：水性液体与干性固体被拉平，同一菌株在水性基质中的增殖风险会被低估。"
+    },
+    S3: {
+      name: "给药途径",
+      fields: "给药途径",
+      what: "微生物进入人体的路径与暴露强度：注射／吸入／黏膜／外用／口服",
+      risk: "缺了它：口服、外用与注射被当成同一暴露强度，高风险途径会被大幅低估。"
+    },
+    S4: {
+      name: "应用人群",
+      fields: "应用人群（多选，取最高风险档）",
+      what: "使用者的易感性差异：新生儿、免疫低下人群、儿童、成人",
+      risk: "缺了它：新生儿、免疫低下人群与成人的易感性差异被抹平，特殊人群风险会被低估。"
+    }
+  };
+
+  /* ============================================================
+     依据屏编号详情：H1–H3 / S1–S4 / W1 / J1–J3 / B-xx
+     单文件内联数据，编号语义与判定引擎保持一致
+     ============================================================ */
+  var _RULE_BY_ID = {};
+  RULES.forEach(function (r) { _RULE_BY_ID[r.id] = r; });
+
+  function hardlineRef(id) {
+    var r = _RULE_BY_ID[id];
+    return {
+      title: id + " 硬线",
+      tag: "硬线",
+      sections: [
+        { h: "判定条件（原文）", body: r.cond },
+        { h: "为什么是硬线", body: r.reason },
+        { h: "数据来源", body: id === "H1"
+          ? "人工判定输入（是否超标＝是）；程序只读取标记，不比对具体限度数值。"
+          : "人工判定输入（表单勾选/选择）；命中后不再按四维分数改判。" }
+      ]
+    };
+  }
+  function dimRef(id) {
+    var m = DIM_META[id];
+    return {
+      title: id + " " + m.name,
+      tag: "四维",
+      sections: [
+        { h: "看什么", body: m.what },
+        { h: "含哪些字段", body: m.fields },
+        { h: "缺了这一维结论会怎么错", body: m.risk }
+      ]
+    };
+  }
+
+  var REFS = {
+    H1: hardlineRef("H1"),
+    H2: hardlineRef("H2"),
+    H3: hardlineRef("H3"),
+    S1: dimRef("S1"),
+    S2: dimRef("S2"),
+    S3: dimRef("S3"),
+    S4: dimRef("S4"),
+    W1: {
+      title: "W1 输入冲突拦截",
+      tag: "前置拦截",
+      sections: [
+        { h: "冲突条件", body: "检出频率为 0 且 反复检出＝是" },
+        { h: "处理方式", body: "不出结论、要求核对；程序不自动修改输入，也不替用户选择其中一个值。" }
+      ]
+    },
+    J1: {
+      title: "TC-J1 冲突用例", tag: "用例",
+      sections: [
+        { h: "输入", body: "检出频率＝0；反复检出＝是（其余字段取基准值）" },
+        { h: "期望", body: "输入冲突（W1 前置拦截，不出结论）" }
+      ]
+    },
+    J2: {
+      title: "TC-J2 冲突用例", tag: "用例",
+      sections: [
+        { h: "输入", body: "检出频率＝0；反复检出＝是；产品性质改变＝性状改变" },
+        { h: "期望", body: "输入冲突（W1 优先于 H2）" }
+      ]
+    },
+    J3: {
+      title: "TC-J3 冲突用例", tag: "用例",
+      sections: [
+        { h: "输入", body: "检出频率＝0；反复检出＝是；水活度缺失" },
+        { h: "期望", body: "输入冲突（W1 前置拦截，不出结论）" }
+      ]
+    },
+    "B-LOW": {
+      title: "B-LOW 低区", tag: "区间",
+      sections: [
+        { h: "来源类型", body: "药典通则" },
+        { h: "引用来源", body: "《药品微生物限度检查法》通则 1105。" },
+        { h: "触发条件", body: "四维总分落入低区（默认 0–6 分，含端点）" },
+        { h: "对应结论", body: "可接受" }
+      ]
+    },
+    "B-MID": {
+      title: "B-MID 中间地带", tag: "区间",
+      sections: [
+        { h: "来源类型", body: "文献、监管通报" },
+        { h: "引用来源", body: "监管通报案例汇总（FDA 2015–2023、EMA Rapid Alert System）；文献《非无菌药品微生物风险评估》2020。" },
+        { h: "触发条件", body: "四维总分落入中间地带（默认 7–13 分，含端点）" },
+        { h: "对应结论", body: "需进一步评估" }
+      ]
+    },
+    "B-HIGH": {
+      title: "B-HIGH 高区", tag: "区间",
+      sections: [
+        { h: "来源类型", body: "伯杰氏、药典通则、监管通报" },
+        { h: "引用来源", body: "伯杰氏系统细菌学手册·条件致病菌群章节；USP <1111> 非无菌药品微生物评估指南；监管通报案例汇总。" },
+        { h: "触发条件", body: "四维总分落入高区（默认 14–20 分，含端点）" },
+        { h: "对应结论", body: "不可接受" }
+      ]
+    }
+  };
+
+  function refHTML(id) {
+    return '<span class="ref" data-ref="' + esc(id) + '" role="button" tabindex="0" aria-label="' + esc(id) + ' 详情">' + esc(id) + '</span>';
+  }
+  function refBoxHTML(id) {
+    var r = REFS[id] || REFS[String(id).toUpperCase()];
+    if (!r) return "";
+    var html = '<div class="ref-box" data-refbox="' + esc(id) + '">';
+    html += '<div class="ref-title">' + esc(r.title) + '<span class="ref-tag">' + esc(r.tag) + '</span></div>';
+    r.sections.forEach(function (s) {
+      html += '<div class="ref-section"><h4>' + esc(s.h) + '</h4>' + esc(s.body) + '</div>';
+    });
+    return html + '</div>';
+  }
+  function bindRefClicks(box) {
+    if (!box) return;
+    box.querySelectorAll(".ref").forEach(function (el) {
+      el.addEventListener("click", function (e) { e.stopPropagation(); toggleRef(el); });
+      el.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleRef(el); }
+      });
+    });
+  }
+  function toggleRef(btn) {
+    var id = btn.getAttribute("data-ref");
+    var scope = btn.closest("#basis-block") || document;
+    var existing = scope.querySelector('.ref-box[data-refbox="' + id + '"]');
+    if (existing) {
+      existing.remove();
+      scope.querySelectorAll('.ref[data-ref="' + id + '"]').forEach(function (el) { el.classList.remove("open"); });
+      return;
+    }
+    scope.querySelectorAll(".ref-box").forEach(function (b) { b.remove(); });
+    scope.querySelectorAll(".ref.open").forEach(function (b) { b.classList.remove("open"); });
+    btn.classList.add("open");
+    var boxHtml = refBoxHTML(id);
+    if (!boxHtml) return;
+    var container = btn.closest(".rule, .case-ref, .chips, .dims, .band-keys");
+    (container || btn).insertAdjacentHTML("afterend", boxHtml);
+  }
+
+  function scoreAll(i) {
+    var dims = [];
+    var th = CONFIG.thresholds;
+
+    // S1 菌株性质 = 生物学特性（封顶 3）＋ 检出证据（封顶 2）
+    var s1 = [], bio = 0, ev = 0;
+    var sp = lookupSpecies(i.species);
+    s1.push("生物学特性（封顶 " + CONFIG.scores.bioCap + "）");
+    if (!sp) {
+      bio = CONFIG.speciesDefaultScore;
+      s1.push("　该物种未收录，按缺省中位分 +" + bio);
+    } else {
+      if (sp.membrane) { bio += CONFIG.scores.membrane; s1.push("　可穿透 0.22 μm 滤膜 +" + CONFIG.scores.membrane); }
+      else s1.push("　不穿透 0.22 μm 滤膜 +0");
+      bio += addFlag(s1, sp.biofilm, "　形成生物膜", CONFIG.scores.biofilm);
+      bio += addFlag(s1, sp.opp, "　条件致病", CONFIG.scores.opportunistic);
+      if (sp.bsl >= 2) { bio += CONFIG.scores.bsl2; s1.push("　BSL-" + sp.bsl + " +" + CONFIG.scores.bsl2); }
+      else s1.push("　BSL-" + sp.bsl + " +0");
+    }
+    bio = Math.min(CONFIG.scores.bioCap, bio);
+
+    s1.push("检出证据（封顶 " + CONFIG.scores.evidenceCap + "）");
+    if (i.detectionRate === null || i.detectionRate === undefined) {
+      s1.push("　未提供检出频率，未计分");
+    } else if (i.detectionRate >= th.rateHigh) {
+      ev += CONFIG.scores.rateHigh; s1.push("　检出频率 " + i.detectionRate + "%（≥" + th.rateHigh + "%）+" + CONFIG.scores.rateHigh);
+    } else if (i.detectionRate >= th.rateMid) {
+      ev += CONFIG.scores.rateMid; s1.push("　检出频率 " + i.detectionRate + "%（" + th.rateMid + "–" + th.rateHigh + "%）+" + CONFIG.scores.rateMid);
+    } else {
+      s1.push("　检出频率 " + i.detectionRate + "%（<" + th.rateMid + "%）+0");
+    }
+    if (i.repeatedDetection === "yes") { ev += CONFIG.scores.repeated; s1.push("　反复检出＝是 +" + CONFIG.scores.repeated); }
+    else s1.push("　反复检出＝否 +0");
+    ev = Math.min(CONFIG.scores.evidenceCap, ev);
+
+    var v1 = bio + ev;
+    s1.push("小计：生物学特性 " + bio + " ＋ 检出证据 " + ev + " = " + Math.min(CONFIG.maxPerDim, v1));
+    dims.push({ id: "S1", name: DIM_META.S1.name, score: Math.min(CONFIG.maxPerDim, v1), sources: s1 });
+
+    // S2 产品特性：剂型 + 水活度 + 性质改变
+    var s2 = [], v2 = 0;
+    var dp = CONFIG.scores.dosage[i.dosageForm] || 0;
+    v2 += dp; s2.push("剂型＝" + (LABEL.dosage[i.dosageForm] || "—") + " +" + dp);
+    if (i.waterActivity === null || i.waterActivity === undefined) {
+      s2.push("未提供水活度，未计分");
+    } else if (i.waterActivity >= th.awHigh) {
+      v2 += CONFIG.scores.awHigh; s2.push("水活度 " + i.waterActivity + "（≥" + th.awHigh + "）+" + CONFIG.scores.awHigh);
+    } else if (i.waterActivity >= th.awMid) {
+      v2 += CONFIG.scores.awMid; s2.push("水活度 " + i.waterActivity + "（" + th.awMid + "–" + th.awHigh + "）+" + CONFIG.scores.awMid);
+    } else if (i.waterActivity >= th.awLow) {
+      v2 += CONFIG.scores.awLow; s2.push("水活度 " + i.waterActivity + "（" + th.awLow + "–" + th.awMid + "）+" + CONFIG.scores.awLow);
+    } else {
+      s2.push("水活度 " + i.waterActivity + "（<" + th.awLow + "）+0");
+    }
+    var pp = CONFIG.scores.property[i.propertyChange] || 0;
+    v2 += pp; s2.push("性质改变＝" + (LABEL.property[i.propertyChange] || "—") + " +" + pp);
+    s2.push("小计：" + Math.min(CONFIG.maxPerDim, v2));
+    dims.push({ id: "S2", name: DIM_META.S2.name, score: Math.min(CONFIG.maxPerDim, v2), sources: s2 });
+
+    // S3 给药途径
+    var s3 = [], v3 = 0;
+    var rp = CONFIG.scores.route[i.route] || 0;
+    v3 += rp; s3.push("途径＝" + (LABEL.route[i.route] || "—") + " +" + rp);
+    s3.push("小计：" + Math.min(CONFIG.maxPerDim, v3));
+    dims.push({ id: "S3", name: DIM_META.S3.name, score: Math.min(CONFIG.maxPerDim, v3), sources: s3 });
+
+    // S4 应用人群（多选取最高风险档）
+    var s4 = [], v4 = 0;
+    var popMax = 0, popHit = [];
+    i.population.forEach(function (p) {
+      var pts = CONFIG.scores.population[p] || 0;
+      if (pts > popMax) { popMax = pts; popHit = [LABEL.population[p]]; }
+    });
+    v4 += popMax;
+    s4.push(popHit.length
+      ? "人群＝" + popHit.join("、") + "（多选取最高档）+" + popMax
+      : "未识别的人群取值，+0");
+    s4.push("小计：" + Math.min(CONFIG.maxPerDim, v4));
+    dims.push({ id: "S4", name: DIM_META.S4.name, score: Math.min(CONFIG.maxPerDim, v4), sources: s4 });
+
+    return dims;
+  }
+
+  function weightedTotal(dims) {
+    var num = 0, den = 0;
+    dims.forEach(function (d) {
+      var w = CONFIG.dimWeights[d.id] || 0;
+      num += d.score * w;
+      den += w;
+    });
+    if (!den) return 0;
+    var t = (num / den) * 4;
+    return Math.round(t * 10) / 10;
+  }
+
+  function bandOf(total) {
+    var b = CONFIG.bands;
+    if (total <= b.low[1]) return "low";
+    if (total <= b.mid[1]) return "mid";
+    return "high";
+  }
+
+  function buildNotes(i) {
+    var notes = [];
+    if (i.waterActivity === null || i.waterActivity === undefined) notes.push({ id: "M2", text: "未提供水活度，判断基于其余条件" });
+    if (i.detectionRate === null || i.detectionRate === undefined) notes.push({ id: "M2", text: "未提供检出频率" });
+    if (!lookupSpecies(i.species)) notes.push({ id: "M3", text: "该物种未收录，菌株性质维按缺省值计，建议人工确认" });
+    return notes;
+  }
+
+  var KEY_FIELDS = ["species", "repeatedDetection", "overLimit", "propertyChange", "dosageForm", "route", "population", "decisionTree"];
+
+  function evaluate(i) {
+    // 第一层：关键字段缺失 → 不出结论
+    var missKeys = KEY_FIELDS.filter(function (k) {
+      var v = i[k];
+      return Array.isArray(v) ? v.length === 0 : (v === "" || v === null || v === undefined);
+    });
+    if (missKeys.length) {
+      return { type: "insufficient", missing: missKeys.map(function (k) { return LABELS[k]; }) };
+    }
+
+    // 输入自相矛盾：频率为 0 却勾选"反复检出" → 不出结论，要求核对
+    if (i.repeatedDetection === "yes" && i.detectionRate === 0) {
+      return {
+        type: "conflict",
+        text: "检出频率为 0 与反复检出＝是存在冲突",
+        basis: ["W1"]
+      };
+    }
+
+    var dims = scoreAll(i);
+    var total = weightedTotal(dims);
+    var band = bandOf(total);
+    var notes = buildNotes(i);
+
+    // 第二层：硬线优先，命中即不可接受，不再按分数改判
+    var hit = null;
+    for (var r = 0; r < RULES.length; r++) {
+      if (RULES[r].test(i)) { hit = RULES[r]; break; }
+    }
+    if (hit) {
+      return {
+        type: "verdict", verdict: "unacceptable", hardline: hit,
+        dims: dims, total: total, band: null, notes: notes,
+        basis: [hit.id].concat(notes.map(function (n) { return n.id; }))
+      };
+    }
+
+    var verdict = band === "high" ? "unacceptable" : band === "mid" ? "further" : "acceptable";
+    return {
+      type: "verdict", verdict: verdict, hardline: null,
+      dims: dims, total: total, band: band, notes: notes,
+      basis: ["B-" + band.toUpperCase()].concat(notes.map(function (n) { return n.id; }))
+    };
+  }
+
+  var VERDICT_LABEL = { acceptable: "可接受", further: "需进一步评估", unacceptable: "不可接受" };
+
+  function verdictText(res) {
+    if (res.verdict === "acceptable") return "依据现有信息未触发不可接受条件；仍须按企业 SOP 执行";
+    if (res.verdict === "unacceptable") {
+      if (res.hardline) return "已触发第 " + res.hardline.id + " 条硬线；建议按污染事件处理";
+      return "四维得分落入高区（" + res.total + "/20）；建议按污染事件处理";
+    }
+    var n = res.notes.filter(function (x) { return x.id === "M2"; }).length;
+    var tail = "建议补充信息或升级专家评审";
+    return n > 0
+      ? "输入不足以支撑判断（缺 " + n + " 项）／结论落在中间地带（" + res.total + "/20）；" + tail
+      : "结论落在中间地带（" + res.total + "/20）；" + tail;
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  /* ---------- 渲染 ---------- */
+  function renderResult() {
+    var res = state.result;
+    document.getElementById("result-version").textContent = "配置版本 " + CONFIG.version;
+    var box = document.getElementById("result-block");
+    if (!res) { box.innerHTML = '<div class="empty">请先在输入屏提交表单。</div>'; return; }
+
+    if (res.type === "conflict") {
+      box.innerHTML =
+        '<div class="verdict insuff">输入存在冲突，需核对后再判定</div>' +
+        '<p class="verdict-text">' + esc(res.text) + '；程序不替你改数据，也不给结论。</p>' +
+        '<ul class="notes"><li><b>W1</b>两处填写相互矛盾，任一结论都建立在错误输入上。</li></ul>';
+      return;
+    }
+
+    if (res.type === "insufficient") {
+      box.innerHTML =
+        '<div class="verdict insuff">信息不足，需补充 ' + res.missing.length + ' 项</div>' +
+        '<p class="verdict-text">缺：' + res.missing.map(esc).join("、") + '</p>' +
+        '<ul class="notes"><li><b>M1</b>关键字段缺失时不出结论，只列缺项。</li></ul>';
+      return;
+    }
+
+    var cls = res.verdict === "acceptable" ? "accept" : res.verdict === "unacceptable" ? "unaccept" : "further";
+    var html = '<div class="verdict ' + cls + '">' + VERDICT_LABEL[res.verdict] + '</div>';
+    html += '<p class="verdict-text">' + esc(verdictText(res)) + '</p>';
+
+    if (res.hardline) {
+      html += '<div class="meta">硬线命中 · 不参与区间判定 · 四维得分仅供参考</div>';
+    } else {
+      html += '<div class="meta">四维总分 ' + res.total + '/20 · ' +
+        (res.band === "low" ? "低区" : res.band === "mid" ? "中间地带" : "高区") + '</div>';
+    }
+
+    html += '<div class="chips">' + res.basis.map(function (b) {
+      return '<span class="chip">' + esc(b) + '</span>';
+    }).join("") + '</div>';
+
+    if (res.hardline) {
+      html += '<div class="src">' + esc(res.hardline.id) + ' 的依据含人工判定输入（程序不比对限度），请核对原始记录。</div>';
+    }
+
+    if (res.notes.length) {
+      html += '<ul class="notes">' + res.notes.map(function (n) {
+        return '<li><b>' + esc(n.id) + '</b>' + esc(n.text) + '</li>';
+      }).join("") + '</ul>';
+    }
+    box.innerHTML = html;
+  }
+
+  function conflictRefHTML() {
+    return '<div class="card-head" style="margin:20px 0 8px"><div class="card-title" style="font-size:13px">冲突拦截与用例</div>' +
+      '<div class="card-note">W1 为前置拦截；J1–J3 为冲突用例，J4 为对照组</div></div>' +
+      '<div class="case-ref">' + refHTML("W1") + ' 输入冲突拦截：检出频率为 0 且反复检出＝是 → 不出结论、要求核对。<span class="ref-hint">点击编号看详情</span></div>' +
+      '<div class="case-ref">' + refHTML("J1") + ' 频率 0 ＋ 反复检出＝是 → 输入冲突。</div>' +
+      '<div class="case-ref">' + refHTML("J2") + ' 冲突 ＋ 性质改变 → 输入冲突（W1 优先于 H2）。</div>' +
+      '<div class="case-ref">' + refHTML("J3") + ' 冲突 ＋ 缺水活度 → 输入冲突，不出结论。</div>' +
+      '<div class="src">J4 是对照组：检出频率 0 但反复检出＝否，不构成冲突，会进入四维判定（需进一步评估），不算冲突用例。</div>';
+  }
+
+  function renderBasis() {
+    var res = state.result;
+    var box = document.getElementById("basis-block");
+    if (!res) { box.innerHTML = '<div class="empty">请先在输入屏提交表单。</div>'; return; }
+
+    var html = "";
+
+    // 规则
+    html += '<div class="card-head" style="margin-bottom:4px"><div class="card-title" style="font-size:13px">硬线规则</div>' +
+      '<div class="card-note">按 H1→H2→H3 顺序，命中即停 · 编号可点击</div></div>';
+    RULES.forEach(function (r) {
+      var hit = res.hardline && res.hardline.id === r.id;
+      html += '<div class="rule' + (hit ? " hit" : "") + '">' +
+        '<div class="rule-id">' + refHTML(r.id) + '</div>' +
+        '<div><div class="rule-cond">' + esc(r.cond) +
+        '<span class="tag' + (hit ? " hit" : "") + '">' + (hit ? "已命中" : "未触发") + '</span>' +
+        '<span class="tag">人工判定输入</span></div>' +
+        '<div class="rule-reason">' + esc(r.reason) + '</div></div>' +
+        '</div>';
+    });
+
+    if (res.type === "conflict") {
+      html += '<ul class="notes"><li><b>W1</b>' + esc(res.text) + '，未进入判定。</li></ul>';
+      html += conflictRefHTML();
+      html += '<div class="src">分值与权重为示意值（配置版本 ' + CONFIG.version + '），非官方标准。</div>';
+      box.innerHTML = html;
+      bindRefClicks(box);
+      return;
+    }
+
+    if (res.type === "insufficient") {
+      html += '<ul class="notes"><li><b>M1</b>关键字段缺失，未进入判定：' + res.missing.map(esc).join("、") + '</li></ul>';
+      html += '<div class="src">分值与权重为示意值（配置版本 ' + CONFIG.version + '），非官方标准。</div>';
+      box.innerHTML = html;
+      bindRefClicks(box);
+      return;
+    }
+
+    // 四维
+    html += '<div class="card-head" style="margin:20px 0 8px"><div class="card-title" style="font-size:13px">四维得分</div>' +
+      '<div class="card-note">每维 0–5 分，四维等权，合计 0–20 · 点 S1–S4 看口径</div></div>';
+    html += '<div class="dims">' + res.dims.map(function (d) {
+      return '<div class="dim">' +
+        '<div class="dim-top">' +
+        '<div class="dim-name">' + refHTML(d.id) + ' ' + esc(d.name) + '</div>' +
+        '<div class="dim-score">' + d.score + '<span>/5</span></div>' +
+        '</div>' +
+        '<ul>' + d.sources.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join("") + '</ul></div>';
+    }).join("") + '</div>';
+    html += jumpHintHTML(res);
+
+    // 区间
+    var b = CONFIG.bands;
+    html += '<div class="card-head" style="margin:20px 0 8px"><div class="card-title" style="font-size:13px">区间</div>' +
+      '<div class="card-note">' + (res.hardline ? "硬线命中，不参与区间判定 · 编号可点击" : "总分 " + res.total + "/20，边界取闭区间 · 编号可点击") + '</div></div>';
+    if (res.hardline) {
+      html += '<div class="empty" style="padding:8px 0">已由 ' + esc(res.hardline.id) + ' 直接判定，四维分数不改变结论。</div>';
+    } else {
+      var pos = Math.max(2, Math.min(98, (res.total / 20) * 100));
+      html += '<div class="band-wrap"><div class="band-mark" style="left:' + pos + '%">' + res.total + '</div>' +
+        '<div class="band"><div class="b-low">' + b.low[0] + '–' + b.low[1] + ' 可接受</div>' +
+        '<div class="b-mid">' + b.mid[0] + '–' + b.mid[1] + ' 中间地带</div>' +
+        '<div class="b-high">' + b.high[0] + '–' + b.high[1] + ' 不可接受</div></div></div>';
+    }
+    html += '<div class="band-keys">' +
+      '<div class="bk bk-low"><div class="bk-label">' + refHTML("B-LOW") + '</div><div class="bk-range">' + b.low[0] + '–' + b.low[1] + '</div><div class="bk-name">可接受</div><div class="bk-desc">低风险，污染程度可控</div></div>' +
+      '<div class="bk bk-mid"><div class="bk-label">' + refHTML("B-MID") + '</div><div class="bk-range">' + b.mid[0] + '–' + b.mid[1] + '</div><div class="bk-name">需进一步评估</div><div class="bk-desc">信息不足或边界附近，建议补充数据</div></div>' +
+      '<div class="bk bk-high"><div class="bk-label">' + refHTML("B-HIGH") + '</div><div class="bk-range">' + b.high[0] + '–' + b.high[1] + '</div><div class="bk-name">不可接受</div><div class="bk-desc">高风险组合，建议启动调查/召回</div></div>' +
+      '</div>';
+
+    // 冲突拦截与用例
+    html += conflictRefHTML();
+
+    // 缺失与提示
+    if (res.notes.length) {
+      html += '<ul class="notes">' + res.notes.map(function (n) {
+        return '<li><b>' + esc(n.id) + '</b>' + esc(n.text) + '</li>';
+      }).join("") + '</ul>';
+    } else {
+      html += '<div class="src">无缺失项、无冲突提示。</div>';
+    }
+
+    html += '<div class="src">分值与权重为示意值（配置版本 ' + CONFIG.version + '），非官方标准。</div>';
+    box.innerHTML = html;
+    bindRefClicks(box);
+  }
+
+  /* ============================================================
+     M3 用例集（自建，70 条）
+     期望值由人工按分值表推算，不由引擎生成
+     ============================================================ */
+  var CASES_VERSION = "v2";
+
+  var CASE_BASE = {
+    species: "洋葱伯克霍尔德菌复合体（Burkholderia cepacia complex）",
+    repeatedDetection: "yes",
+    overLimit: "no",
+    detectionRate: 25,
+    propertyChange: "none",
+    dosageForm: "oral_liquid",
+    waterActivity: 0.98,
+    route: "oral",
+    population: ["adult"],
+    decisionTree: "nonsterile"
+  };
+
+  function ci(o) {
+    var d = {};
+    for (var k in CASE_BASE) d[k] = CASE_BASE[k];
+    for (var j in o) d[j] = o[j];
+    return d;
+  }
+
+  var CASES = [
+    // A 硬线 H1（4）
+    { id: "A1", intent: "超标 → 直接不可接受", input: ci({ overLimit: "yes" }), expect: { verdict: "unacceptable", basis: ["H1"] } },
+    { id: "A2", intent: "超标 + 极低分案例 → 仍按 H1", input: ci({ overLimit: "yes", species: "藤黄微球菌", repeatedDetection: "no", detectionRate: null, dosageForm: "tablet", waterActivity: null }), expect: { verdict: "unacceptable", basis: ["H1"] } },
+    { id: "A3", intent: "超标 + 性质改变 → H1 优先于 H2", input: ci({ overLimit: "yes", propertyChange: "appearance" }), expect: { verdict: "unacceptable", basis: ["H1"] } },
+    { id: "A4", intent: "超标 + 注射 + 新生儿 → H1 优先", input: ci({ overLimit: "yes", route: "injection", population: ["neonate"] }), expect: { verdict: "unacceptable", basis: ["H1"] } },
+
+    // B 硬线 H2 正例与反例（6）
+    { id: "B1", intent: "反复检出 + 性状改变 → H2", input: ci({ propertyChange: "appearance" }), expect: { verdict: "unacceptable", basis: ["H2"] } },
+    { id: "B2", intent: "反复检出 + 抑菌性下降 → H2", input: ci({ propertyChange: "antimicrobial" }), expect: { verdict: "unacceptable", basis: ["H2"] } },
+    { id: "B3", intent: "反复检出 + 性质其他 → H2", input: ci({ propertyChange: "other" }), expect: { verdict: "unacceptable", basis: ["H2"] } },
+    { id: "B4", intent: "反例：反复检出但性质无变化 → 不得命中 H2", input: ci({}), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "B5", intent: "反例：性质改变但非反复检出 → 不得命中 H2", input: ci({ repeatedDetection: "no", propertyChange: "appearance" }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "B6", intent: "H2 与 H3 同时成立 → H2 优先", input: ci({ propertyChange: "appearance", route: "injection", population: ["neonate"] }), expect: { verdict: "unacceptable", basis: ["H2"] } },
+
+    // C 硬线 H3 正例与近似反例（6）
+    { id: "C1", intent: "注射 + 新生儿 → H3", input: ci({ repeatedDetection: "no", route: "injection", population: ["neonate"] }), expect: { verdict: "unacceptable", basis: ["H3"] } },
+    { id: "C2", intent: "吸入 + 免疫低下 → H3", input: ci({ repeatedDetection: "no", route: "inhalation", population: ["immuno"] }), expect: { verdict: "unacceptable", basis: ["H3"] } },
+    { id: "C3", intent: "近似反例：注射 + 仅成人 → 不得命中 H3", input: ci({ repeatedDetection: "no", route: "injection" }), expect: { verdict: "unacceptable", basis: ["B-HIGH"] } },
+    { id: "C4", intent: "近似反例：黏膜 + 新生儿 → 不得命中 H3", input: ci({ repeatedDetection: "no", route: "mucosal", population: ["neonate"] }), expect: { verdict: "unacceptable", basis: ["B-HIGH"] } },
+    { id: "C5", intent: "口服 + 儿童 → 低暴露组合", input: ci({ repeatedDetection: "no", route: "oral", population: ["child"] }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "C6", intent: "口服 + 免疫低下 → 不得命中 H3", input: ci({ repeatedDetection: "no", population: ["immuno"] }), expect: { verdict: "further", basis: ["B-MID"] } },
+
+    // D 低区（7）
+    { id: "D1", intent: "低分组合 → 可接受", input: ci({ species: "藤黄微球菌", repeatedDetection: "no", detectionRate: 2, dosageForm: "tablet", waterActivity: 0.4 }), expect: { verdict: "acceptable", basis: ["B-LOW"] } },
+    { id: "D2", intent: "低分 + 缺检出频率", input: ci({ species: "藤黄微球菌", repeatedDetection: "no", detectionRate: null, dosageForm: "tablet", waterActivity: 0.4 }), expect: { verdict: "acceptable", basis: ["B-LOW", "M2"] } },
+    { id: "D3", intent: "低分组合（胶囊）", input: ci({ species: "嗜根考克氏菌", repeatedDetection: "no", detectionRate: 3, dosageForm: "capsule", waterActivity: 0.5 }), expect: { verdict: "acceptable", basis: ["B-LOW"] } },
+    { id: "D4", intent: "芽孢杆菌低分", input: ci({ species: "枯草芽孢杆菌", repeatedDetection: "no", detectionRate: 3, dosageForm: "tablet", waterActivity: 0.5 }), expect: { verdict: "acceptable", basis: ["B-LOW"] } },
+    { id: "D5", intent: "检出频率 0 + 非反复检出", input: ci({ species: "巨大芽孢杆菌", repeatedDetection: "no", detectionRate: 0, dosageForm: "capsule", waterActivity: 0.5 }), expect: { verdict: "acceptable", basis: ["B-LOW"] } },
+    { id: "D6", intent: "软膏 + 中等水活度", input: ci({ species: "藤黄微球菌", repeatedDetection: "no", detectionRate: 2, dosageForm: "ointment", waterActivity: 0.7 }), expect: { verdict: "acceptable", basis: ["B-LOW"] } },
+    { id: "D7", intent: "两个选填全缺 + 最低分", input: ci({ species: "藤黄微球菌", repeatedDetection: "no", detectionRate: null, dosageForm: "tablet", waterActivity: null }), expect: { verdict: "acceptable", basis: ["B-LOW", "M2"] } },
+
+    // E 中间地带（10）
+    { id: "E1", intent: "基准案例 → 中间地带", input: ci({}), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "E2", intent: "频率 10% → 中间地带", input: ci({ repeatedDetection: "no", detectionRate: 10 }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "E3", intent: "缺检出频率 → 中间地带", input: ci({ repeatedDetection: "no", detectionRate: null }), expect: { verdict: "further", basis: ["B-MID", "M2"] } },
+    { id: "E4", intent: "缺水活度 → 中间地带", input: ci({ repeatedDetection: "no", waterActivity: null }), expect: { verdict: "further", basis: ["B-MID", "M2"] } },
+    { id: "E5", intent: "低危菌 + 良好产品条件", input: ci({ species: "枯草芽孢杆菌", repeatedDetection: "no" }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "E6", intent: "铜绿假单胞菌 + aw 0.90", input: ci({ species: "铜绿假单胞菌", repeatedDetection: "no", waterActivity: 0.9 }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "E7", intent: "边界下界 7 分", input: ci({ species: "白色念珠菌", repeatedDetection: "no", detectionRate: 5, dosageForm: "ointment", waterActivity: 0.7 }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "E8", intent: "片剂 + 高水活度", input: ci({ species: "肺炎克雷伯菌", repeatedDetection: "no", dosageForm: "tablet" }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "E9", intent: "大肠埃希菌（生物膜=部分按是计）", input: ci({ species: "大肠埃希菌", repeatedDetection: "no", dosageForm: "capsule", waterActivity: 0.9 }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "E10", intent: "水系统菌 + 中等条件", input: ci({ species: "嗜麦芽窄食单胞菌", repeatedDetection: "no", detectionRate: 3, waterActivity: 0.7 }), expect: { verdict: "further", basis: ["B-MID"] } },
+
+    // F 高区（4）
+    { id: "F1", intent: "黏膜给药 + 反复检出 → 高区", input: ci({ species: "铜绿假单胞菌", route: "mucosal" }), expect: { verdict: "unacceptable", basis: ["B-HIGH"] } },
+    { id: "F2", intent: "吸入 + 仅成人 → 高区但不是 H3", input: ci({ repeatedDetection: "no", route: "inhalation" }), expect: { verdict: "unacceptable", basis: ["B-HIGH"] } },
+    { id: "F3", intent: "外用 + 免疫低下 → 高区但不是 H3", input: ci({ repeatedDetection: "no", route: "topical", population: ["immuno"] }), expect: { verdict: "unacceptable", basis: ["B-HIGH"] } },
+    { id: "F4", intent: "黏膜 + 儿童 + 高水活度 → 高区", input: ci({ species: "表皮葡萄球菌", repeatedDetection: "no", detectionRate: 30, waterActivity: 0.95, route: "mucosal", population: ["child"] }), expect: { verdict: "unacceptable", basis: ["B-HIGH"] } },
+
+    // G 关键字段缺失（5）
+    { id: "G1", intent: "缺物种名 → 不出结论", input: ci({ species: "" }), expect: { type: "insufficient" } },
+    { id: "G2", intent: "缺给药途径 → 不出结论", input: ci({ route: "" }), expect: { type: "insufficient" } },
+    { id: "G3", intent: "缺应用人群 → 不出结论", input: ci({ population: [] }), expect: { type: "insufficient" } },
+    { id: "G4", intent: "缺产品剂型 → 不出结论", input: ci({ dosageForm: "" }), expect: { type: "insufficient" } },
+    { id: "G5", intent: "同时缺两项 → 列出全部缺项", input: ci({ repeatedDetection: "", propertyChange: "" }), expect: { type: "insufficient" } },
+
+    // H 只缺选填（3）
+    { id: "H1", intent: "只缺水活度 → 出结论 + M2", input: ci({ waterActivity: null }), expect: { verdict: "further", basis: ["M2"] } },
+    { id: "H2", intent: "只缺检出频率 → 出结论 + M2", input: ci({ detectionRate: null }), expect: { verdict: "further", basis: ["M2"] } },
+    { id: "H3", intent: "两个选填都缺 → M2 两条", input: ci({ waterActivity: null, detectionRate: null }), expect: { verdict: "further", basis: ["M2"] } },
+
+    // I 物种未收录（3）
+    { id: "I1", intent: "未收录物种 → 缺省分 + M3", input: ci({ species: "未知待定菌株 A" }), expect: { verdict: "further", basis: ["M3"] } },
+    { id: "I2", intent: "属名不完整 → 未收录 + M3", input: ci({ species: "Pseudomonas sp. XYZ", repeatedDetection: "no" }), expect: { verdict: "further", basis: ["M3"] } },
+    { id: "I3", intent: "未收录 + 缺频率 → M3 + M2", input: ci({ species: "Cupriavidus metallidurans", repeatedDetection: "no", detectionRate: null }), expect: { verdict: "further", basis: ["M3", "M2"] } },
+
+    // J 输入冲突（4）
+    { id: "J1", intent: "频率 0 + 反复检出 → 冲突拦截", input: ci({ detectionRate: 0 }), expect: { type: "conflict", basis: ["W1"] } },
+    { id: "J2", intent: "冲突 + 性质改变 → 冲突优先于 H2", input: ci({ detectionRate: 0, propertyChange: "appearance" }), expect: { type: "conflict", basis: ["W1"] } },
+    { id: "J3", intent: "冲突 + 缺水活度 → 冲突拦截，不出结论", input: ci({ detectionRate: 0, waterActivity: null }), expect: { type: "conflict", basis: ["W1"] } },
+    { id: "J4", intent: "频率 0 但非反复检出 → 不提示冲突", input: ci({ detectionRate: 0, repeatedDetection: "no" }), expect: { verdict: "further", basis: ["B-MID"] } },
+
+    // K 阈值与区间边界（12）
+    { id: "K1", intent: "边界 6 分 → 可接受", input: ci({ repeatedDetection: "no", detectionRate: 3, waterActivity: null }), expect: { verdict: "acceptable", basis: ["B-LOW"] } },
+    { id: "K2", intent: "边界 7 分 → 中间地带", input: ci({ repeatedDetection: "no", detectionRate: 5, dosageForm: "tablet", waterActivity: 0.7 }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "K3", intent: "边界 13 分 → 中间地带", input: ci({ population: ["immuno"] }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "K4", intent: "边界 14 分 → 高区", input: ci({ repeatedDetection: "no", route: "inhalation" }), expect: { verdict: "unacceptable", basis: ["B-HIGH"] } },
+    { id: "K5", intent: "跨过 20% 计分翻档", input: ci({ repeatedDetection: "no", detectionRate: 20 }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "K6", intent: "跨过 20% 计分翻档", input: ci({ repeatedDetection: "no", detectionRate: 19 }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "K7", intent: "阈值上方不额外加分，21 与 20 同分", input: ci({ repeatedDetection: "no", detectionRate: 21 }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "K8", intent: "跨过 0.91 由 2 分降 1 分", input: ci({ waterActivity: 0.91 }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "K9", intent: "跨过 0.91 由 2 分降 1 分", input: ci({ waterActivity: 0.90 }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "K10", intent: "awMid 与 awLow 同计 1 分，档位合并", input: ci({ waterActivity: 0.86 }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "K11", intent: "awMid 与 awLow 同计 1 分，档位合并", input: ci({ waterActivity: 0.85 }), expect: { verdict: "further", basis: ["B-MID"] } },
+    { id: "K12", intent: "低档计入 awLow", input: ci({ waterActivity: 0.60 }), expect: { verdict: "further", basis: ["B-MID"] } },
+
+    // L 决策树四类等价（4）
+    { id: "L1", intent: "非无菌制剂", input: ci({ decisionTree: "nonsterile" }), expect: { verdict: "further" } },
+    { id: "L2", intent: "原料药", input: ci({ decisionTree: "api" }), expect: { verdict: "further" } },
+    { id: "L3", intent: "辅料", input: ci({ decisionTree: "excipient" }), expect: { verdict: "further" } },
+    { id: "L4", intent: "其他", input: ci({ decisionTree: "other" }), expect: { verdict: "further" } },
+
+    // M 文案断言（2）
+    { id: "M1", intent: "文案断言：三档结论措辞均出现", input: ci({}), expect: { type: "copy", keywords: ["可接受", "不可接受", "需进一步评估"] } },
+    { id: "M2", intent: "文案断言：两个选填缺失提示均出现", input: ci({ detectionRate: null, waterActivity: null }), expect: { type: "copy", keywords: ["未提供检出频率", "未提供水活度，判断基于其余条件"] } }
+  ];
+
+  /* ----- BadCase 闭环元数据：TC- 前缀展示 + 差异类型 + 修复动作 + 是否回归项 + 备注 ----- */
+  // 13 组（id 首字母 → 组名）
+  var _GMAP = {
+    A: "硬线H1", B: "硬线H2", C: "硬线H3", D: "低区", E: "中间地带", F: "高区",
+    G: "关键字段缺失", H: "只缺选填", I: "物种未收录", J: "输入冲突", K: "边界值", L: "决策树", M: "文案"
+  };
+  // 差异类型：缺失处理 / 硬线 / 四维边界 / 区间边界 / 阈值计分 / 文案 / 无
+  var _DTMAP = {
+    A: "硬线", B: "硬线", C: "硬线", J: "硬线",
+    D: "四维边界", E: "四维边界", F: "四维边界", K: "区间边界",
+    G: "缺失处理", H: "缺失处理", I: "缺失处理",
+    L: "无", M: "文案"
+  };
+  // K5–K12 是阈值计分，不是区间边界
+  var _DTOVERRIDE = {
+    K5: "阈值计分", K6: "阈值计分", K7: "阈值计分", K8: "阈值计分",
+    K9: "阈值计分", K10: "阈值计分", K11: "阈值计分", K12: "阈值计分"
+  };
+  // 修复动作按组给出（同组用例共用一条闭环动作）
+  var _FIXMAP = {
+    A: "核对 H1 优先级：超标即不可接受，不被四维分数改判",
+    B: "核对 H2 触发条件（反复检出＋性质改变）及 H1 优先级",
+    C: "核对 H3 组合条件（注射/吸入＋免疫低下/新生儿）及优先级",
+    D: "校准低区分值边界，确保 0–6 分稳定落入可接受",
+    E: "校准中间地带边界，确保 7–13 分稳定落入需进一步评估",
+    F: "校准高区分值边界，确保 14–20 分稳定落入不可接受",
+    G: "保持 8 个必填字段硬拦截，缺失时列出全部缺项",
+    H: "选填缺失不拦截，正常出结论并追加 M2 提示",
+    I: "未收录物种取缺省 2 分，并强制提示人工确认",
+    J: "保持 W1 输入冲突前置拦截，不进入硬线与四维判定",
+    K: "校验 6/7/13/14 四个区间端点为闭区间",
+    L: "决策树四类分支应等价，无需修复",
+    M: "核对判定屏与依据屏文案，确保断言关键词全部出现"
+  };
+  // K5–K12 使用阈值贴边的专用修复动作
+  var _FIXOVERRIDE = {
+    K5: "校准检出频率／水活度阈值，贴边值按闭区间计入",
+    K6: "校准检出频率／水活度阈值，贴边值按闭区间计入",
+    K7: "校准检出频率／水活度阈值，贴边值按闭区间计入",
+    K8: "校准检出频率／水活度阈值，贴边值按闭区间计入",
+    K9: "校准检出频率／水活度阈值，贴边值按闭区间计入",
+    K10: "校准检出频率／水活度阈值，贴边值按闭区间计入",
+    K11: "校准检出频率／水活度阈值，贴边值按闭区间计入",
+    K12: "校准检出频率／水活度阈值，贴边值按闭区间计入"
+  };
+  // 回归项：优先级、反例、缺失拦截、冲突拦截、区间端点等关键用例
+  var _REGSET = {
+    A1: 1, A2: 1, A3: 1, A4: 1,
+    B1: 1, B4: 1, B5: 1, B6: 1,
+    C1: 1, C2: 1, C3: 1, C4: 1,
+    D2: 1, D7: 1,
+    G1: 1, G2: 1, G3: 1, G4: 1, G5: 1,
+    H1: 1, H2: 1, H3: 1,
+    I1: 1, I2: 1, I3: 1,
+    J1: 1, J2: 1, J3: 1, J4: 1,
+    K1: 1, K2: 1, K3: 1, K4: 1
+  };
+  // 单条用例备注：说明该条用例守的是什么
+  var _NOTEMAP = {
+    A1: "H1 命中即停，不再进入四维区间",
+    A2: "低分输入不改变 H1 结论",
+    A3: "H1 优先于 H2",
+    A4: "H1 优先于 H3",
+    B1: "H2 正例：反复检出＋性状改变",
+    B4: "反例：无性质变化不得命中 H2",
+    B5: "反例：非反复检出不得命中 H2",
+    B6: "H2 优先于 H3",
+    C1: "H3 正例：注射＋新生儿",
+    C2: "H3 正例：吸入＋免疫低下",
+    C3: "注射＋成人属高区，不命中 H3",
+    C4: "黏膜＋新生儿属高区，不命中 H3",
+    D2: "缺选填仍出结论，附 M2",
+    D7: "两个选填全缺仍出结论，附 M2",
+    G5: "缺项须全部列出",
+    H1: "只缺选填，不拦截",
+    H2: "只缺选填，不拦截",
+    H3: "两个选填都缺，追加两条 M2",
+    I1: "未收录取缺省 2 分，提示人工确认",
+    I2: "属名不完整按未收录取缺省分",
+    I3: "未收录＋缺频率，M3 与 M2 同时提示",
+    J1: "冲突前置拦截，不进入硬线与四维",
+    J2: "冲突优先于 H2",
+    J3: "冲突优先于缺失提示",
+    J4: "对照组：频率 0 但非反复检出，不构成冲突",
+    K1: "边界 6 分：低区上界（闭区间）",
+    K2: "边界 7 分：中间地带下界（闭区间）",
+    K3: "边界 13 分：中间地带上界（闭区间）",
+    K4: "边界 14 分：高区下界（闭区间）",
+    K5: "检出频率 20%：跨过 20% 计分翻档（+2）",
+    K6: "检出频率 19%：跨过 20% 计分翻档（+1）",
+    K7: "阈值上方不额外加分：21 与 20 同分",
+    K8: "水活度 0.91：跨过 0.91 由 2 分降 1 分（线上 +2）",
+    K9: "水活度 0.90：跨过 0.91 由 2 分降 1 分（+1）",
+    K10: "awMid 与 awLow 同计 1 分，档位合并（0.86）",
+    K11: "awMid 与 awLow 同计 1 分，档位合并（0.85）",
+    K12: "低档计入 awLow（0.60 线上）",
+    L1: "决策树分支等价，不改变结论",
+    L2: "决策树分支等价，不改变结论",
+    L3: "决策树分支等价，不改变结论",
+    L4: "决策树分支等价，不改变结论",
+    M1: "三档结论措辞断言",
+    M2: "两条 M2 缺失提示断言"
+  };
+  CASES.forEach(function (c) {
+    var ch = c.id.charAt(0);
+    c.group = _GMAP[ch] || "其他";
+    c.diffType = _DTOVERRIDE[c.id] || _DTMAP[ch] || "无";
+    c.fixAction = _FIXOVERRIDE[c.id] || _FIXMAP[ch] || "";
+    c.isRegression = _REGSET[c.id] ? "是" : "否";
+    c.note = _NOTEMAP[c.id] || "";
+    c.tcId = "TC-" + c.id;
+  });
+
+  function classifyFail(c, got) {
+    if (got.type === "conflict" && c.expect.type !== "conflict") return "规则冲突";
+    if (got.type === "insufficient" && c.expect.type !== "insufficient") return "数据缺失";
+    var hardExpect = (c.expect.basis || []).some(function (b) { return b.charAt(0) === "H"; });
+    if (got.verdict !== c.expect.verdict && (got.hardline || hardExpect)) return "规则冲突";
+    if (got.verdict !== c.expect.verdict) return "边界情形";
+    return "未分类";
+  }
+
+  function assertCopy(c) {
+    var prevResult = state.result, prevData = state.data;
+    state.data = c.input;
+    state.result = evaluate(c.input);
+    renderResult();
+    renderBasis();
+    var text = "";
+    ["screen-2", "screen-3"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) text += "\n" + (el.innerText || el.textContent || "");
+    });
+    state.result = prevResult;
+    state.data = prevData;
+    renderResult();
+    renderBasis();
+    var hit = c.expect.keywords.filter(function (k) {
+      return text.indexOf(k) >= 0;
+    }).length;
+    return {
+      pass: hit === c.expect.keywords.length,
+      got: { type: "copy", text: "命中 " + hit + "/" + c.expect.keywords.length }
+    };
+  }
+
+  function runCases() {
+    return CASES.map(function (c) {
+      var row = {
+        id: c.id, tcId: c.tcId, intent: c.intent, group: c.group,
+        diffType: c.diffType, fixAction: c.fixAction,
+        isRegression: c.isRegression, note: c.note,
+        pass: null, got: null, expect: c.expect, reason: "待确认期望"
+      };
+      if (c.expect && c.expect.type === "copy") {
+        var copy = assertCopy(c);
+        row.pass = copy.pass;
+        row.got = copy.got;
+        row.reason = copy.pass ? null : "文案断言未通过";
+        return row;
+      }
+      var got = evaluate(c.input);
+      row.got = got;
+      if (!c.expect) return row;
+      var pass;
+      if (c.expect.type === "insufficient" || c.expect.type === "conflict") {
+        pass = got.type === c.expect.type &&
+          (c.expect.basis || []).every(function (id) { return got.basis.indexOf(id) >= 0; });
+      } else {
+        pass = got.type === "verdict" && got.verdict === c.expect.verdict &&
+          (c.expect.basis || []).every(function (id) { return got.basis.indexOf(id) >= 0; });
+      }
+      row.pass = pass;
+      row.reason = pass ? null : classifyFail(c, got);
+      return row;
+    });
+  }
+
+  function gotText(got) {
+    if (!got) return "—";
+    if (got.type === "copy") return got.text || "文案断言";
+    if (got.type === "conflict") return "输入冲突";
+    if (got.type === "insufficient") return "信息不足";
+    return VERDICT_LABEL[got.verdict] + (got.hardline ? "（" + got.hardline.id + "）" : got.band ? "（" + got.band.toUpperCase() + " " + got.total + "）" : "");
+  }
+
+  /* ---------- 结论键 / 文案 ---------- */
+  function gotKey(got) {
+    if (!got) return "";
+    if (got.type === "copy") return "copy";
+    if (got.type === "conflict") return "conflict";
+    if (got.type === "insufficient") return "insufficient";
+    return got.verdict || "";
+  }
+  function verdictKeyText(key) {
+    if (key === "copy") return "文案断言";
+    if (key === "conflict") return "输入冲突";
+    if (key === "insufficient") return "信息不足";
+    return VERDICT_LABEL[key] || key || "—";
+  }
+  function expectText(exp) {
+    if (!exp) return "待确认";
+    if (exp.type === "copy") return "断言项";
+    if (exp.type === "conflict") return "输入冲突";
+    if (exp.type === "insufficient") return "信息不足";
+    return VERDICT_LABEL[exp.verdict] || exp.verdict || "—";
+  }
+
+  /* ---------- 依据屏：跳档提示（只读，不改判定） ---------- */
+  var JUMP_FIELDS = [
+    { key: "detectionRate", dim: "S1", label: "检出频率", candidates: function (i) { return [0, 4, 5, 19, 20, 21].filter(function (v) { return v !== i.detectionRate; }); } },
+    { key: "waterActivity", dim: "S2", label: "水活度", candidates: function (i) { return [0.59, 0.60, 0.85, 0.86, 0.90, 0.91].filter(function (v) { return v !== i.waterActivity; }); } },
+    { key: "repeatedDetection", dim: "S1", label: "反复检出", candidates: function (i) { return i.repeatedDetection === "yes" ? ["no"] : ["yes"]; } },
+    { key: "dosageForm", dim: "S2", label: "剂型", candidates: function (i) { return ["tablet", "oral_liquid", "ointment"].filter(function (v) { return v !== i.dosageForm; }); } },
+    { key: "propertyChange", dim: "S2", label: "产品性质改变", candidates: function (i) { return ["none", "appearance", "antimicrobial", "other"].filter(function (v) { return v !== i.propertyChange; }); } },
+    { key: "route", dim: "S3", label: "给药途径", candidates: function (i) { return ["oral", "topical", "injection", "inhalation", "mucosal"].filter(function (v) { return v !== i.route; }); } },
+    { key: "population", dim: "S4", label: "应用人群", candidates: function (i) { return [["adult"], ["child"], ["immuno"], ["neonate"]].filter(function (v) { return v.join(",") !== (i.population || []).join(","); }); } }
+  ];
+  function jumpBandName(band) {
+    return band === "low" ? "低区" : band === "high" ? "高区" : "中间地带";
+  }
+  function fmtJumpNum(n) {
+    if (typeof n !== "number" || isNaN(n)) return "—";
+    return String(Math.round(n * 10) / 10);
+  }
+  function fmtJumpValue(key, v) {
+    if (v === null || v === undefined || v === "") return "未提供";
+    if (key === "detectionRate") return v + "%";
+    if (key === "waterActivity") return Number(v).toFixed(2);
+    if (key === "repeatedDetection") return v === "yes" ? "是" : "否";
+    if (key === "dosageForm") return LABEL.dosage[v] || v;
+    if (key === "propertyChange") return LABEL.property[v] || v;
+    if (key === "route") return LABEL.route[v] || v;
+    if (key === "population") {
+      return (v || []).map(function (p) { return LABEL.population[p] || p; }).join("、") || "未提供";
+    }
+    return String(v);
+  }
+  function jumpHintHTML(res) {
+    if (!res || res.type !== "verdict" || res.hardline || !res.band || !state.data) return "";
+    var curInput = state.data;
+    var curBand = res.band;
+    var order = { low: 0, mid: 1, high: 2 };
+    var candidates = [];
+    JUMP_FIELDS.forEach(function (f) {
+      f.candidates(curInput).forEach(function (v) {
+        var inp = {};
+        Object.keys(curInput).forEach(function (k) { inp[k] = curInput[k]; });
+        inp[f.key] = v;
+        var next = evaluate(inp);
+        if (!next || next.type !== "verdict" || next.hardline || !next.band) return;
+        if (next.band === curBand) return;
+        if (Math.abs(order[next.band] - order[curBand]) !== 1) return;
+        var before = null, after = null;
+        res.dims.forEach(function (d) { if (d.id === f.dim) before = d.score; });
+        next.dims.forEach(function (d) { if (d.id === f.dim) after = d.score; });
+        if (before === after) return;
+        var curVal = curInput[f.key];
+        var inputDelta = (typeof v === "number" && typeof curVal === "number") ? Math.abs(v - curVal) : 1;
+        candidates.push({ field: f, value: v, next: next, before: before, after: after, delta: Math.abs(next.total - res.total), inputDelta: inputDelta });
+      });
+    });
+    candidates.sort(function (a, b) { return a.delta - b.delta || a.inputDelta - b.inputDelta; });
+    if (!candidates.length) {
+      var dist;
+      if (curBand === "low") dist = (CONFIG.bands.low[1] + 1) - res.total;
+      else if (curBand === "high") dist = res.total - CONFIG.bands.mid[1];
+      else dist = Math.min(res.total - CONFIG.bands.low[1], CONFIG.bands.high[0] - res.total);
+      return '<div class="jump-hint">当前结果距相邻档位还有 ' + fmtJumpNum(Math.max(0, dist)) + ' 分。</div>';
+    }
+    var c = candidates[0];
+    var dimName = DIM_META[c.field.dim] ? DIM_META[c.field.dim].name : c.field.dim;
+    return '<div class="jump-hint">改这一项会跳档：' + esc(c.field.label) +
+      ' 从 ' + esc(fmtJumpValue(c.field.key, curInput[c.field.key])) +
+      ' 改为 ' + esc(fmtJumpValue(c.field.key, c.value)) +
+      '，' + esc(c.field.dim + " " + dimName) + ' 由 ' + c.before + ' 变 ' + c.after +
+      '，总分 ' + fmtJumpNum(res.total) + ' → ' + fmtJumpNum(c.next.total) +
+      '，档位 ' + jumpBandName(curBand) + ' → ' + jumpBandName(c.next.band) + '。</div>';
+  }
+
+  /* ---------- 回归对比（改前快照 → 当前结论，含分数） ---------- */
+  function diffKey(got) {
+    if (!got) return "";
+    var score = got.score != null ? got.score : got.total;
+    return (got.verdict || got.type || "") + "|" + (score == null ? "" : score);
+  }
+  function saveBaseline() {
+    state.evalBaseline = {
+      version: CONFIG.version,
+      rows: state.evalRun.map(function (r) {
+        return { id: r.id, diffKey: diffKey(r.got), text: gotText(r.got) };
+      })
+    };
+  }
+  function computeDiff() {
+    if (!state.evalBaseline) return [];
+    var baseline = state.evalBaseline.rows;
+    return state.evalRun.map(function (c) {
+      var b = null;
+      for (var i = 0; i < baseline.length; i++) {
+        if (baseline[i].id === c.id) { b = baseline[i]; break; }
+      }
+      if (!b) return null;
+      var curKey = diffKey(c.got);
+      if (curKey === b.diffKey) return null; // 结论和分数都没变，不进 diff
+      // 预期内：差异类型已标注为非"无"，或该条被标为回归项
+      var isExpected = (c.diffType && c.diffType !== "无") || c.isRegression === "是";
+      return {
+        tcId: c.tcId, group: c.group,
+        before: b.text, after: gotText(c.got),
+        diffType: c.diffType, fixAction: c.fixAction, note: c.note,
+        expected: !!isExpected
+      };
+    }).filter(Boolean);
+  }
+  function diffReason(d) {
+    if (!d.expected) {
+      return "差异类型为「无」且未标为回归项，结论不应变化" + (d.note ? "；" + d.note : "");
+    }
+    var r = d.fixAction || d.note || ("差异类型：" + d.diffType);
+    if (d.fixAction && d.note) r += "；" + d.note;
+    return r;
+  }
+
+  /* ---------- CSV 导出（前端生成，带 BOM） ---------- */
+  function csvCell(s) {
+    s = String(s == null ? "" : s);
+    if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function exportCSV(rows, filename) {
+    // 列顺序与页面"全部用例"表一致
+    var cols = ["结果", "TC编号", "所属组", "用例意图", "差异类型", "修复动作", "是否回归项", "备注", "期望结论", "实际结论"];
+    var body = rows.map(function (r) {
+      return [
+        r.pass === true ? "通过" : r.pass === false ? "未过" : "待定",
+        r.tcId, r.group, r.intent, r.diffType,
+        r.fixAction, r.isRegression, r.note,
+        expectText(r.expect), gotText(r.got)
+      ].map(csvCell).join(",");
+    });
+    var csv = "\uFEFF" + [cols.map(csvCell).join(",")].concat(body).join("\r\n");
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename || "BadCase评测.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  /* ---------- 渲染评测屏 ---------- */
+  function renderEval() {
+    var run = state.evalRun;
+    var box = document.getElementById("eval-block");
+    document.getElementById("eval-version").textContent = "配置版本 " + CONFIG.version + " · 用例版本 " + CASES_VERSION;
+    if (!run) { box.innerHTML = '<div class="empty">进入本屏时自动跑批。</div>'; return; }
+
+    var passed = run.filter(function (r) { return r.pass === true; }).length;
+    var failedRows = run.filter(function (r) { return r.pass === false; });
+    var pendingRows = run.filter(function (r) { return r.pass === null; });
+    var copyRows = run.filter(function (r) { return r.expect && r.expect.type === "copy"; });
+    var graded = run.length - pendingRows.length;
+    var dist = { acceptable: 0, further: 0, unacceptable: 0, insufficient: 0, conflict: 0 };
+    run.forEach(function (r) {
+      if (r.expect && r.expect.type === "copy") return;
+      if (r.got.type === "conflict") dist.conflict++;
+      else if (r.got.type === "insufficient") dist.insufficient++;
+      else if (r.got.verdict) dist[r.got.verdict]++;
+    });
+
+    var html = '<div class="summary"><div class="big">' + passed + '<span> / ' + graded + ' 通过</span></div>' +
+      (pendingRows.length ? '<div class="card-note">另有 ' + pendingRows.length + ' 条待确认期望</div>' : '') + '</div>';
+    html += '<div class="dist">' +
+      '<span class="d">可接受 ' + dist.acceptable + '</span>' +
+      '<span class="d">需进一步评估 ' + dist.further + '</span>' +
+      '<span class="d">不可接受 ' + dist.unacceptable + '</span>' +
+      '<span class="d">信息不足 ' + dist.insufficient + '</span>' +
+      (dist.conflict ? '<span class="d">输入冲突 ' + dist.conflict + '</span>' : '') + '</div>';
+    html += '<div class="src">自建用例的一致性结果，用于防止改动引入回归；不代表真实准确率，也未经过企业数据验证。' +
+      (copyRows.length ? ' 文案断言 ' + copyRows.length + ' 条不计入五类分布。' : '') + '</div>';
+
+    /* 未通过摘要 */
+    if (failedRows.length) {
+      html += '<div class="card-head" style="margin:16px 0 6px"><div class="card-title" style="font-size:13px">未通过 ' + failedRows.length + ' 条</div></div>';
+      html += '<div class="scroll"><table class="cases"><thead><tr><th>TC编号</th><th>用例意图</th><th>期望</th><th>实际</th><th>原因</th></tr></thead><tbody>';
+      failedRows.forEach(function (r) {
+        if (r.expect && r.expect.type === "copy") {
+          html += '<tr><td class="id">' + esc(r.tcId) + '</td><td>' + esc(r.intent) + '</td>' +
+            '<td colspan="2" class="fail">断言项 未过</td><td>' + esc(r.reason || "") + '</td></tr>';
+        } else {
+          html += '<tr><td class="id">' + esc(r.tcId) + '</td><td>' + esc(r.intent) + '</td><td>' +
+            esc(expectText(r.expect)) + '</td><td>' + esc(gotText(r.got)) + '</td><td>' + esc(r.reason || "") + '</td></tr>';
+        }
+      });
+      html += '</tbody></table></div>';
+    }
+
+    /* 筛选栏 */
+    var diffOpts = ["缺失处理", "硬线", "四维边界", "区间边界", "阈值计分", "文案", "无"];
+    var groupOpts = ["硬线H1", "硬线H2", "硬线H3", "低区", "中间地带", "高区",
+      "关键字段缺失", "只缺选填", "物种未收录", "输入冲突", "边界值", "决策树", "文案"];
+    var f = state.evalFilter;
+    html += '<div class="filter-bar">' +
+      '<label>差异类型 ' + selectHTML("filter-type", diffOpts, f.type) + '</label>' +
+      '<label>所属组 ' + selectHTML("filter-group", groupOpts, f.group) + '</label>' +
+      '<label><input type="checkbox" id="filter-only-diff"' + (f.onlyDiff ? " checked" : "") + '> 只看有差异（未过）</label>' +
+      '</div>';
+
+    /* 规则演示：仅开放两条阈值，其余参数只读 */
+    var cur = CONFIG;
+    html += '<div class="' + (state.tuneOpen ? "tune open" : "tune") + '" id="tune-panel">' +
+      '<div class="tune-head"><span class="title">规则演示（仅两条阈值）</span><span id="tune-toggle">' + (state.tuneOpen ? "收起 ▲" : "展开 ▼") + '</span></div>' +
+      '<div class="tune-body">' +
+      '<div class="tune-readonly">只读参数：低区上界 <b>' + cur.bands.low[1] + '</b> · 中间上界 <b>' + cur.bands.mid[1] + '</b> · S1 权 <b>' + cur.dimWeights.S1 + '</b> · S2 权 <b>' + cur.dimWeights.S2 + '</b> · S3 权 <b>' + cur.dimWeights.S3 + '</b> · S4 权 <b>' + cur.dimWeights.S4 + '</b></div>' +
+      '<label class="tune-switch"><input type="checkbox" id="tune-t1"' + (cur.thresholds.rateHigh === 15 ? " checked" : "") + '> T1 演示：检出频率高 20% → 15%</label>' +
+      '<label class="tune-switch"><input type="checkbox" id="tune-t2"' + (cur.thresholds.awHigh === 0.90 ? " checked" : "") + '> T2 演示：水活度高 0.91 → 0.90</label>' +
+      '<div class="tune-note">演示模式：仅开放两条阈值，其余参数只读。</div>' +
+      '<div class="tune-note">顺序：保存改前快照 → 拨动开关 → 看下方 diff。</div>' +
+      '</div></div>';
+
+    html += '<div class="tools">' +
+      '<button class="btn" type="button" id="btn-save-baseline">保存改前快照</button>' +
+      '<button class="btn" type="button" id="btn-run-diff">重跑并对比</button>' +
+      '<button class="btn" type="button" id="btn-export-csv">导出 CSV（全部 ' + run.length + ' 条）</button>' +
+      '</div>';
+    if (!state.evalBaseline) {
+      html += '<div class="src" style="margin:-4px 0 8px">尚未保存改前快照：先点「保存改前快照」，再拨动演示开关，才会生成 diff 表。</div>';
+    }
+
+    /* 回归 diff 表 */
+    var diff = computeDiff();
+    if (state.evalBaseline) {
+      html += '<div class="diff-wrap">';
+      html += '<div class="card-head" style="margin:6px 0"><div class="card-title" style="font-size:13px">回归对比（' +
+        diff.length + ' 条变动，预期外 ' + diff.filter(function (d) { return !d.expected; }).length + '）</div>' +
+        '<div class="card-note">改前 ' + esc(state.evalBaseline.version) + ' → 当前 ' + esc(CONFIG.version) +
+        ' · 预期外行已用底色标出</div></div>';
+      if (diff.length) {
+        html += '<div class="scroll"><table class="cases"><thead><tr><th>用例号</th><th>改前结论</th><th>改后结论</th><th>变动原因</th><th>预期内／预期外</th></tr></thead><tbody>';
+        diff.forEach(function (d) {
+          html += '<tr class="' + (d.expected ? "" : "unexpected") + '">' +
+            '<td class="id">' + esc(d.tcId) + '</td>' +
+            '<td>' + esc(d.before) + '</td>' +
+            '<td>' + esc(d.after) + '</td>' +
+            '<td>' + esc(diffReason(d)) + '</td>' +
+            '<td class="' + (d.expected ? "pass" : "fail") + '">' + (d.expected ? "预期内" : "预期外") + '</td>' +
+            '</tr>';
+        });
+        html += '</tbody></table></div>';
+      } else {
+        html += '<div class="empty-row">无变动，当前结论与分数均与改前快照一致。</div>';
+      }
+      html += '</div>';
+    }
+
+    /* 全部用例表（BadCase 闭环版，列顺序与 CSV 一致） */
+    var filtered = run.filter(function (r) {
+      if (f.onlyDiff && r.pass !== false) return false;
+      if (f.type && f.type !== "全部" && r.diffType !== f.type) return false;
+      if (f.group && f.group !== "全部" && r.group !== f.group) return false;
+      return true;
+    });
+
+    html += '<div class="card-head" style="margin:14px 0 6px"><div class="card-title" style="font-size:13px">全部用例（' +
+      filtered.length + ' / ' + run.length + '）</div>' +
+      '<div class="card-note">差异类型仅取：缺失处理 / 硬线 / 四维边界 / 区间边界 / 阈值计分 / 文案 / 无 · 文案断言行以「断言项」显示</div></div>';
+    html += '<div class="scroll"><table class="cases"><thead><tr>' +
+      '<th>结果</th><th>TC编号</th><th>所属组</th><th>用例意图</th><th>差异类型</th><th>修复动作</th>' +
+      '<th>是否回归项</th><th>备注</th><th>期望结论</th><th>实际结论</th></tr></thead><tbody>';
+    filtered.forEach(function (r) {
+      var resText = r.pass === true ? "通过" : r.pass === false ? "未过" : "待定";
+      var resCls = r.pass === true ? "pass" : r.pass === false ? "fail" : "pending";
+      html += '<tr>' +
+        '<td class="' + resCls + '">' + resText + '</td>' +
+        '<td class="id">' + esc(r.tcId) + '</td>' +
+        '<td>' + esc(r.group) + '</td>' +
+        '<td>' + esc(r.intent) + '</td>' +
+        '<td class="diff">' + esc(r.diffType) + '</td>' +
+        '<td>' + esc(r.fixAction || "—") + '</td>' +
+        '<td>' + esc(r.isRegression) + '</td>' +
+        '<td class="note" title="' + esc(r.note || "") + '">' + esc(r.note || "—") + '</td>';
+      if (r.expect && r.expect.type === "copy") {
+        html += '<td colspan="2" class="' + (r.pass ? "pass" : "fail") + '">断言项 ' + (r.pass ? "通过" : "未过") + '</td>';
+      } else {
+        html += '<td>' + esc(expectText(r.expect)) + '</td>' +
+          '<td>' + esc(gotText(r.got)) + '</td>';
+      }
+      html += '</tr>';
+    });
+    html += '</tbody></table></div>';
+
+    box.innerHTML = html;
+
+    /* 绑定动态控件 */
+    var elType = document.getElementById("filter-type");
+    var elGroup = document.getElementById("filter-group");
+    var elOnly = document.getElementById("filter-only-diff");
+    if (elType) elType.addEventListener("change", function () { state.evalFilter.type = elType.value; renderEval(); });
+    if (elGroup) elGroup.addEventListener("change", function () { state.evalFilter.group = elGroup.value; renderEval(); });
+    if (elOnly) elOnly.addEventListener("change", function () { state.evalFilter.onlyDiff = elOnly.checked; renderEval(); });
+
+    var btnBaseline = document.getElementById("btn-save-baseline");
+    var btnRunDiff = document.getElementById("btn-run-diff");
+    var btnExport = document.getElementById("btn-export-csv");
+    if (btnBaseline) btnBaseline.addEventListener("click", function () { saveBaseline(); renderEval(); });
+    if (btnRunDiff) btnRunDiff.addEventListener("click", function () { state.evalRun = runCases(); renderEval(); });
+    if (btnExport) btnExport.addEventListener("click", function () { exportCSV(state.evalRun, "BadCase-eval-" + CASES_VERSION + ".csv"); });
+
+    var panel = document.getElementById("tune-panel");
+    if (panel) panel.querySelector(".tune-head").addEventListener("click", function () {
+      state.tuneOpen = !state.tuneOpen;
+      renderEval();
+    });
+    var tuneT1 = document.getElementById("tune-t1");
+    var tuneT2 = document.getElementById("tune-t2");
+    if (tuneT1) tuneT1.addEventListener("change", function () {
+      CONFIG.thresholds.rateHigh = tuneT1.checked ? 15 : CONFIG_DEFAULT.thresholds.rateHigh;
+      syncDemoVersion();
+      state.evalRun = runCases();
+      renderEval();
+    });
+    if (tuneT2) tuneT2.addEventListener("change", function () {
+      CONFIG.thresholds.awHigh = tuneT2.checked ? 0.90 : CONFIG_DEFAULT.thresholds.awHigh;
+      syncDemoVersion();
+      state.evalRun = runCases();
+      renderEval();
+    });
+  }
+
+  function selectHTML(id, opts, selected) {
+    var html = '<select id="' + id + '"><option value="">全部</option>';
+    opts.forEach(function (o) {
+      html += '<option value="' + esc(o) + '"' + (o === selected ? " selected" : "") + '>' + esc(o) + '</option>';
+    });
+    return html + '</select>';
+  }
+
+  /* ---------- 规则演示：仅两个阈值开关 ---------- */
+  function syncDemoVersion() {
+    var changed = CONFIG.thresholds.rateHigh !== CONFIG_DEFAULT.thresholds.rateHigh ||
+      CONFIG.thresholds.awHigh !== CONFIG_DEFAULT.thresholds.awHigh;
+    CONFIG.version = CONFIG_DEFAULT.version + (changed ? "+demo" : "");
+  }
+
+  function ensureEval(force) {
+    if (state.evalRun && !force) return;
+    state.evalRun = runCases();
+    renderEval();
+  }
+
+  document.getElementById("btn-rerun").addEventListener("click", function () {
+    ensureEval(true);
+  });
+
+  function assess(d) {
+    state.data = d;
+    state.result = evaluate(d);
+    renderResult();
+    renderBasis();
+    go(2);
+  }
+
+  /* ---------- 提交 ---------- */
+  document.getElementById("btn-submit").addEventListener("click", function () {
+    var d = readForm();
+    var missing = validate(d);
+    showFormAlert(missing);
+    updateSoftHints();
+    if (missing.length) {
+      var first = document.querySelector('[data-field="' + missing[0] + '"]');
+      if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+    assess(d);
+  });
+
+  /* ---------- 无障碍补充 ---------- */
+  // 可见标签不是 programmatic label，这里用标签文字补 aria-label
+  document.querySelectorAll(".field").forEach(function (f) {
+    var lb = f.querySelector(".label");
+    if (!lb) return;
+    var name = lb.textContent.replace(/[*＊]/g, "").replace(/选填|可多选/g, "").trim();
+    f.querySelectorAll("input[type=text],input[type=number],select").forEach(function (el) {
+      if (!el.getAttribute("aria-label")) el.setAttribute("aria-label", name);
+    });
+    var msBtnEl = f.querySelector(".ms-btn");
+    if (msBtnEl) msBtnEl.setAttribute("aria-label", name);
+  });
+  ["result-block", "basis-block", "eval-block", "form-alert"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.setAttribute("aria-live", "polite");
+  });
+
+  /* ---------- 示例数据 ---------- */
+  document.getElementById("btn-demo").addEventListener("click", function () {
+    document.getElementById("f-species").value = "洋葱伯克霍尔德菌复合体（Burkholderia cepacia complex）";
+    document.querySelector('input[name="repeated"][value="yes"]').checked = true;
+    document.querySelector('input[name="overlimit"][value="no"]').checked = true;
+    document.getElementById("f-frequency").value = "25";
+    document.getElementById("f-property").value = "none";
+    document.getElementById("f-dosage").value = "oral_liquid";
+    document.getElementById("f-aw").value = "0.98";
+    document.getElementById("f-route").value = "oral";
+    document.querySelector('input[name="population"][value="adult"]').checked = true;
+    document.getElementById("f-tree").value = "nonsterile";
+
+    syncPopulationLabel();
+    updateSoftHints();
+    Object.keys(LABELS).forEach(function (k) { setInvalid(k, false); });
+    document.getElementById("form-alert").innerHTML = "";
+  });
+
+  /* ============================================================
+     物种卡模块（5 个示范物种）
+     数据原则：只写有来源的字段；无来源统一“文献未报道”；
+     不补最适温度、最适 pH、菌落尺寸等数值型特性。
+     ============================================================ */
+  var TASK_SOURCE = {
+    tag: "任务指定", type: "任务输入", label: "任务指定", url: "",
+    citation: "由本任务给定的中文名，用于检索与展示"
+  };
+  function F(label, text, src) {
+    return { label: label, values: [{ text: text, src: src || [] }] };
+  }
+  function FC(label, vals) {
+    return { label: label, conflict: true, values: vals };
+  }
+  function FM(label) {
+    return { label: label, values: [{ text: "文献未报道", src: [], missing: true }] };
+  }
+
+  var SPECIES_CARDS = [
+    {
+      id: "ralstonia-pickettii",
+      zh: "皮氏罗尔斯通氏菌",
+      latin: "Ralstonia pickettii",
+      searchKeys: ["皮氏罗尔斯通氏菌", "皮氏罗尔斯顿氏菌", "Ralstonia pickettii", "Pseudomonas pickettii", "Burkholderia pickettii", "P. pickettii"],
+      sources: {
+        lpsn: { tag: "分类名录 · LPSN", type: "分类名录", label: "LPSN", url: "https://lpsn.dsmz.de/species/ralstonia-pickettii", citation: "LPSN – Ralstonia pickettii species page（模式株与异名）" },
+        ncbi: { tag: "分类库 · NCBI", type: "分类库", label: "NCBI Taxonomy", url: "https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=329", citation: "NCBI Taxonomy Browser, taxid 329" },
+        bacdive: { tag: "表型库 · BacDive", type: "表型库", label: "BacDive", url: "https://bacdive.dsmz.de/search?search=Ralstonia%20pickettii", citation: "BacDive – Bacterial Diversity Metadatabase（Ralstonia pickettii 表型记录）" },
+        pubmed: { tag: "文献 · PubMed", type: "文献", label: "PubMed", url: "https://pubmed.ncbi.nlm.nih.gov/?term=Ralstonia+pickettii+persistent+gram-negative+nosocomial+infectious+organism", citation: "Ryan MP, Adley CC. Ralstonia pickettii: a persistent gram-negative nosocomial infectious organism. J Hosp Infect. 2006;62(3):278-284." }
+      },
+      sections: [
+        { title: "1 名称与分类", fields: [
+          F("拉丁名", "Ralstonia pickettii", ["lpsn"]),
+          F("中文名", "皮氏罗尔斯通氏菌", ["task"]),
+          F("异名", "Pseudomonas pickettii；Burkholderia pickettii", ["lpsn"]),
+          F("保藏编号示例", "ATCC 27511（模式株）", ["lpsn"]),
+          F("属种层级", "Bacteria > Pseudomonadota > Betaproteobacteria > Burkholderiales > Burkholderiaceae > Ralstonia > Ralstonia pickettii", ["lpsn", "ncbi"])
+        ]},
+        { title: "2 形态与生理", fields: [
+          F("革兰氏", "阴性", ["bacdive"]),
+          F("需氧情况", "需氧（非发酵型）", ["bacdive"]),
+          F("是否产芽孢", "否", ["bacdive"]),
+          FM("运动性"),
+          FM("最适温度 / 最适 pH / 菌落尺寸")
+        ]},
+        { title: "3 生化特征", fields: [
+          F("氧化酶", "阳性", ["bacdive"]),
+          F("触酶", "阳性", ["bacdive"]),
+          F("发酵", "非发酵型", ["bacdive"]),
+          FM("硝酸盐还原")
+        ]},
+        { title: "4 分离来源与环境", fields: [
+          F("水系统", "纯化水、医院供水系统、制药用水", ["pubmed", "bacdive"]),
+          F("土壤 / 环境", "土壤与潮湿环境", ["bacdive"]),
+          F("临床标本", "血液、呼吸道、伤口等（机会性）", ["pubmed"])
+        ]},
+        { title: "5 分子与致病性", fields: [
+          F("分子鉴定", "16S rRNA 基因测序；全基因组测序可用于溯源", ["pubmed"]),
+          F("致病性", "机会致病菌；可导致院内菌血症、肺炎等感染", ["pubmed"]),
+          F("生物膜 / 耐药", "可形成生物膜；对部分消毒剂和抗菌药物耐受", ["pubmed"])
+        ]},
+        { title: "6 应用与风险提示", fields: [
+          F("工业 / 制药", "制药用水系统污染与无菌产品污染风险", ["pubmed"]),
+          F("临床风险", "免疫低下患者、留置器械相关感染风险", ["pubmed"]),
+          FM("其他应用")
+        ]}
+      ]
+    },
+    {
+      id: "pseudomonas-aeruginosa",
+      zh: "铜绿假单胞菌",
+      latin: "Pseudomonas aeruginosa",
+      searchKeys: ["铜绿假单胞菌", "绿脓杆菌", "Pseudomonas aeruginosa", "Pseudomonas pyocyanea", "Bacterium aeruginosum", "P. aeruginosa"],
+      sources: {
+        lpsn: { tag: "分类名录 · LPSN", type: "分类名录", label: "LPSN", url: "https://lpsn.dsmz.de/species/pseudomonas-aeruginosa", citation: "LPSN – Pseudomonas aeruginosa species page（模式株与异名）" },
+        ncbi: { tag: "分类库 · NCBI", type: "分类库", label: "NCBI Taxonomy", url: "https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=287", citation: "NCBI Taxonomy Browser, taxid 287" },
+        bacdive: { tag: "表型库 · BacDive", type: "表型库", label: "BacDive", url: "https://bacdive.dsmz.de/search?search=Pseudomonas%20aeruginosa", citation: "BacDive – Bacterial Diversity Metadatabase（Pseudomonas aeruginosa 表型记录）" },
+        pubmed: { tag: "文献 · PubMed", type: "文献", label: "PubMed", url: "https://doi.org/10.1111/2049-632X.12033", citation: "Gellatly SL, Hancock REW. Pseudomonas aeruginosa: new insights into pathogenesis and host defenses. Pathog Dis. 2013;67(3):159-173." }
+      },
+      sections: [
+        { title: "1 名称与分类", fields: [
+          F("拉丁名", "Pseudomonas aeruginosa", ["lpsn"]),
+          F("中文名", "铜绿假单胞菌", ["task"]),
+          F("异名", "Pseudomonas pyocyanea；Bacterium aeruginosum", ["lpsn"]),
+          F("保藏编号示例", "ATCC 10145（模式株）", ["lpsn"]),
+          F("属种层级", "Bacteria > Pseudomonadota > Gammaproteobacteria > Pseudomonadales > Pseudomonadaceae > Pseudomonas > Pseudomonas aeruginosa", ["lpsn", "ncbi"])
+        ]},
+        { title: "2 形态与生理", fields: [
+          F("革兰氏", "阴性", ["bacdive"]),
+          FC("需氧情况", [
+            { text: "需氧（aerobe）", src: ["bacdive"] },
+            { text: "兼性厌氧：无氧条件下可利用硝酸盐进行厌氧呼吸", src: ["pubmed"] }
+          ]),
+          F("是否产芽孢", "否", ["bacdive"]),
+          F("运动性", "有鞭毛，可运动", ["bacdive"]),
+          FM("最适温度 / 最适 pH / 菌落尺寸")
+        ]},
+        { title: "3 生化特征", fields: [
+          F("氧化酶", "阳性", ["bacdive"]),
+          F("触酶", "阳性", ["bacdive"]),
+          F("发酵", "非发酵型", ["bacdive"]),
+          F("色素", "可产绿脓菌素、荧光色素", ["bacdive", "pubmed"])
+        ]},
+        { title: "4 分离来源与环境", fields: [
+          F("水 / 土壤", "水、土壤、潮湿环境", ["pubmed"]),
+          F("医院环境", "医院环境、呼吸机管路、医疗器械", ["pubmed"]),
+          F("临床标本", "呼吸道、烧伤创面、尿路、血液", ["pubmed"])
+        ]},
+        { title: "5 分子与致病性", fields: [
+          F("分子鉴定", "16S rRNA 基因测序；全基因组测序用于分型与溯源", ["pubmed"]),
+          F("毒力", "III 型分泌系统、群体感应、生物膜", ["pubmed"]),
+          F("耐药", "多重耐药机制，包括外排泵与低通透性外膜", ["pubmed"])
+        ]},
+        { title: "6 应用与风险提示", fields: [
+          F("临床风险", "院内感染、呼吸机相关肺炎、烧伤与囊性纤维化患者感染", ["pubmed"]),
+          F("水 / 器械", "水系统与医疗器械污染风险", ["pubmed"]),
+          FM("其他应用")
+        ]}
+      ]
+    },
+    {
+      id: "staphylococcus-aureus",
+      zh: "金黄色葡萄球菌",
+      latin: "Staphylococcus aureus",
+      searchKeys: ["金黄色葡萄球菌", "金葡菌", "Staphylococcus aureus", "Staphylococcus pyogenes", "S. aureus"],
+      sources: {
+        lpsn: { tag: "分类名录 · LPSN", type: "分类名录", label: "LPSN", url: "https://lpsn.dsmz.de/species/staphylococcus-aureus", citation: "LPSN – Staphylococcus aureus species page（模式株与异名）" },
+        ncbi: { tag: "分类库 · NCBI", type: "分类库", label: "NCBI Taxonomy", url: "https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=1280", citation: "NCBI Taxonomy Browser, taxid 1280" },
+        bacdive: { tag: "表型库 · BacDive", type: "表型库", label: "BacDive", url: "https://bacdive.dsmz.de/search?search=Staphylococcus%20aureus", citation: "BacDive – Bacterial Diversity Metadatabase（Staphylococcus aureus 表型记录）" },
+        pubmed: { tag: "文献 · PubMed", type: "文献", label: "PubMed", url: "https://doi.org/10.1128/CMR.00134-14", citation: "Tong SYC, et al. Staphylococcus aureus Infections: Epidemiology, Pathophysiology, Clinical Manifestations, and Management. Clin Microbiol Rev. 2015;28(3):603-661." }
+      },
+      sections: [
+        { title: "1 名称与分类", fields: [
+          F("拉丁名", "Staphylococcus aureus", ["lpsn"]),
+          F("中文名", "金黄色葡萄球菌", ["task"]),
+          F("异名", "Staphylococcus pyogenes", ["lpsn"]),
+          F("保藏编号示例", "ATCC 12600（模式株）", ["lpsn"]),
+          F("属种层级", "Bacteria > Bacillota > Bacilli > Bacillales > Staphylococcaceae > Staphylococcus > Staphylococcus aureus", ["lpsn", "ncbi"])
+        ]},
+        { title: "2 形态与生理", fields: [
+          F("革兰氏", "阳性", ["bacdive"]),
+          F("需氧情况", "兼性厌氧", ["bacdive"]),
+          F("是否产芽孢", "否", ["bacdive"]),
+          F("运动性", "无鞭毛，不运动", ["bacdive"]),
+          FM("最适温度 / 最适 pH / 菌落尺寸")
+        ]},
+        { title: "3 生化特征", fields: [
+          F("触酶", "阳性", ["bacdive"]),
+          F("凝固酶", "阳性（典型菌株）", ["bacdive"]),
+          F("甘露醇发酵", "阳性", ["bacdive"]),
+          F("DNase", "阳性", ["bacdive"])
+        ]},
+        { title: "4 分离来源与环境", fields: [
+          F("人体定植", "鼻腔、皮肤、黏膜", ["pubmed"]),
+          F("临床标本", "脓肿、伤口、血液", ["pubmed"]),
+          F("食品 / 环境", "食品、乳制品、医院环境", ["pubmed"])
+        ]},
+        { title: "5 分子与致病性", fields: [
+          F("分子鉴定", "16S rRNA 基因测序；spa 分型与全基因组测序", ["pubmed"]),
+          F("毒力", "肠毒素、TSST-1、PVL、生物膜", ["pubmed"]),
+          F("耐药", "MRSA 与 mecA 介导的甲氧西林耐药", ["pubmed"])
+        ]},
+        { title: "6 应用与风险提示", fields: [
+          F("食品风险", "肠毒素导致食物中毒", ["pubmed"]),
+          F("临床风险", "皮肤软组织感染、菌血症、植入物感染", ["pubmed"]),
+          FM("其他应用")
+        ]}
+      ]
+    },
+    {
+      id: "bacillus-cereus",
+      zh: "蜡样芽孢杆菌",
+      latin: "Bacillus cereus",
+      searchKeys: ["蜡样芽孢杆菌", "蜡样芽胞杆菌", "Bacillus cereus", "B. cereus"],
+      sources: {
+        lpsn: { tag: "分类名录 · LPSN", type: "分类名录", label: "LPSN", url: "https://lpsn.dsmz.de/species/bacillus-cereus", citation: "LPSN – Bacillus cereus species page（模式株）" },
+        ncbi: { tag: "分类库 · NCBI", type: "分类库", label: "NCBI Taxonomy", url: "https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=1396", citation: "NCBI Taxonomy Browser, taxid 1396" },
+        bacdive: { tag: "表型库 · BacDive", type: "表型库", label: "BacDive", url: "https://bacdive.dsmz.de/search?search=Bacillus%20cereus", citation: "BacDive – Bacterial Diversity Metadatabase（Bacillus cereus 表型记录）" },
+        pubmed: { tag: "文献 · PubMed", type: "文献", label: "PubMed", url: "https://doi.org/10.1128/microbiolspec.GPP3-0032-2018", citation: "Ehling-Schulz M, Lereclus D, Koehler TM. The Bacillus cereus Group: Bacillus Species with Pathogenic Potential. Microbiol Spectr. 2019;7(3)." }
+      },
+      sections: [
+        { title: "1 名称与分类", fields: [
+          F("拉丁名", "Bacillus cereus", ["lpsn"]),
+          F("中文名", "蜡样芽孢杆菌", ["task"]),
+          FM("异名"),
+          F("保藏编号示例", "ATCC 14579（模式株）", ["lpsn"]),
+          F("属种层级", "Bacteria > Bacillota > Bacilli > Bacillales > Bacillaceae > Bacillus > Bacillus cereus", ["lpsn", "ncbi"])
+        ]},
+        { title: "2 形态与生理", fields: [
+          F("革兰氏", "阳性；陈旧培养物可呈革兰氏可变", ["bacdive", "pubmed"]),
+          FC("需氧情况", [
+            { text: "需氧（aerobe）", src: ["bacdive"] },
+            { text: "兼性厌氧（facultative anaerobe）", src: ["pubmed"] }
+          ]),
+          F("是否产芽孢", "是", ["bacdive"]),
+          F("运动性", "多数菌株有鞭毛、可运动", ["bacdive"]),
+          FM("最适温度 / 最适 pH / 菌落尺寸")
+        ]},
+        { title: "3 生化特征", fields: [
+          F("触酶", "阳性", ["bacdive"]),
+          F("卵磷脂酶", "阳性", ["bacdive"]),
+          F("葡萄糖发酵", "阳性", ["bacdive"]),
+          F("VP 试验", "阳性", ["bacdive"])
+        ]},
+        { title: "4 分离来源与环境", fields: [
+          F("土壤", "土壤、尘埃", ["pubmed"]),
+          F("食品", "米饭、面食、乳制品、香料", ["pubmed"]),
+          F("加工环境", "食品加工环境与生物膜", ["pubmed"])
+        ]},
+        { title: "5 分子与致病性", fields: [
+          F("分子鉴定", "16S rRNA 基因测序；全基因组测序用于分型", ["pubmed"]),
+          F("毒素", "溶血素 BL、非溶血性肠毒素、cereulide", ["pubmed"]),
+          F("致病", "呕吐型与腹泻型食物中毒", ["pubmed"])
+        ]},
+        { title: "6 应用与风险提示", fields: [
+          F("食品风险", "剩饭与淀粉类食品中毒风险", ["pubmed"]),
+          F("工业风险", "芽孢耐热，加工环境生物膜难清除", ["pubmed"]),
+          FM("其他应用")
+        ]}
+      ]
+    },
+    {
+      id: "escherichia-coli",
+      zh: "大肠埃希菌",
+      latin: "Escherichia coli",
+      searchKeys: ["大肠埃希菌", "大肠杆菌", "Escherichia coli", "Bacterium coli commune", "Bacillus coli", "E. coli"],
+      sources: {
+        lpsn: { tag: "分类名录 · LPSN", type: "分类名录", label: "LPSN", url: "https://lpsn.dsmz.de/species/escherichia-coli", citation: "LPSN – Escherichia coli species page（模式株与异名）" },
+        ncbi: { tag: "分类库 · NCBI", type: "分类库", label: "NCBI Taxonomy", url: "https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=562", citation: "NCBI Taxonomy Browser, taxid 562" },
+        bacdive: { tag: "表型库 · BacDive", type: "表型库", label: "BacDive", url: "https://bacdive.dsmz.de/search?search=Escherichia%20coli", citation: "BacDive – Bacterial Diversity Metadatabase（Escherichia coli 表型记录）" },
+        pubmed: { tag: "文献 · PubMed", type: "文献", label: "PubMed", url: "https://doi.org/10.1128/CMR.11.1.142", citation: "Nataro JP, Kaper JB. Diarrheagenic Escherichia coli. Clin Microbiol Rev. 1998;11(1):142-201." }
+      },
+      sections: [
+        { title: "1 名称与分类", fields: [
+          F("拉丁名", "Escherichia coli", ["lpsn"]),
+          F("中文名", "大肠埃希菌", ["task"]),
+          F("异名", "Bacterium coli commune；Bacillus coli", ["lpsn"]),
+          F("保藏编号示例", "ATCC 11775（模式株）", ["lpsn"]),
+          F("属种层级", "Bacteria > Pseudomonadota > Gammaproteobacteria > Enterobacterales > Enterobacteriaceae > Escherichia > Escherichia coli", ["lpsn", "ncbi"])
+        ]},
+        { title: "2 形态与生理", fields: [
+          F("革兰氏", "阴性", ["bacdive"]),
+          F("需氧情况", "兼性厌氧", ["bacdive"]),
+          F("是否产芽孢", "否", ["bacdive"]),
+          F("运动性", "多数菌株有鞭毛、可运动", ["bacdive"]),
+          FM("最适温度 / 最适 pH / 菌落尺寸")
+        ]},
+        { title: "3 生化特征", fields: [
+          F("触酶", "阳性", ["bacdive"]),
+          F("氧化酶", "阴性", ["bacdive"]),
+          F("吲哚", "阳性", ["bacdive"]),
+          F("乳糖发酵", "阳性", ["bacdive"]),
+          F("硝酸盐还原", "阳性", ["bacdive"])
+        ]},
+        { title: "4 分离来源与环境", fields: [
+          F("肠道", "人及动物肠道正常菌群", ["pubmed"]),
+          F("环境", "粪便、水、土壤、食品", ["pubmed"]),
+          F("临床标本", "尿路、血流、伤口", ["pubmed"])
+        ]},
+        { title: "5 分子与致病性", fields: [
+          F("分子鉴定", "16S rRNA 基因测序；全基因组测序与血清分型", ["pubmed"]),
+          F("致病型", "ETEC、EPEC、EHEC/STEC、EIEC、EAEC、UPEC 等", ["pubmed"]),
+          F("毒力", "志贺毒素、黏附素、侵袭性因子", ["pubmed"])
+        ]},
+        { title: "6 应用与风险提示", fields: [
+          F("卫生指示", "水质与食品的粪便污染指示菌", ["pubmed"]),
+          F("临床风险", "尿路感染、腹泻、STEC 相关溶血性尿毒综合征", ["pubmed"]),
+          FM("具体血清型"),
+          FM("模式 / 生物技术应用")
+        ]}
+      ]
+    }
+  ];
+
+  function normSpeciesText(s) {
+    return String(s || "").toLowerCase()
+      .replace(/[（）()\[\]【】]/g, "")
+      .replace(/[\s\-_·.。，,、\/]/g, "");
+  }
+  function speciesMatchedAlias(card, q) {
+    var nq = normSpeciesText(q);
+    if (!nq) return "";
+    for (var i = 0; i < card.searchKeys.length; i++) {
+      if (normSpeciesText(card.searchKeys[i]).indexOf(nq) >= 0) return card.searchKeys[i];
+    }
+    return "";
+  }
+  function speciesSrcTags(card, srcKeys) {
+    if (!srcKeys || !srcKeys.length) return "";
+    return srcKeys.map(function (k) {
+      var s = k === "task" ? TASK_SOURCE : card.sources[k];
+      if (!s) return "";
+      var tip = esc(s.type + "：" + s.citation);
+      if (!s.url) {
+        return '<span class="src-tag src-task" title="' + tip + '">' + esc(s.tag || s.label) + '</span>';
+      }
+      return '<a class="src-tag" href="' + esc(s.url) + '" target="_blank" rel="noopener" title="' + tip + '">' + esc(s.tag || s.label) + '</a>';
+    }).join("");
+  }
+  function speciesCardHTML(card, q) {
+    var hit = speciesMatchedAlias(card, q);
+    var hasConflict = card.sections.some(function (sec) {
+      return sec.fields.some(function (f) { return !!f.conflict; });
+    });
+    var html = '<article class="species-card" id="species-' + esc(card.id) + '" data-species-id="' + esc(card.id) + '">';
+    html += '<div class="species-card-head"><div>' +
+      '<div class="species-zh">' + esc(card.zh) + '<span class="species-badge">示范卡</span>' +
+      (hasConflict ? '<span class="species-badge conflict">含来源差异</span>' : '') + '</div>' +
+      '<div class="species-latin">' + esc(card.latin) + '</div></div>' +
+      '<div class="species-id">物种 ID：' + esc(card.id) + '</div></div>';
+    if (hit) {
+      html += '<div class="species-hit">检索命中：<b>' + esc(hit) + '</b> → 同一张卡（ID: ' + esc(card.id) + '）</div>';
+    }
+    html += '<div class="species-sections">';
+    card.sections.forEach(function (sec) {
+      html += '<section class="species-sec"><h3>' + esc(sec.title) + '</h3>';
+      sec.fields.forEach(function (f) {
+        html += '<div class="field-row"><div class="field-label">' + esc(f.label) + '</div><div class="field-val">';
+        if (f.conflict) html += '<span class="conflict-badge">来源差异：两说并列，未取一</span>';
+        f.values.forEach(function (v) {
+          var missing = v.missing || !v.src || !v.src.length;
+          html += '<div class="field-line' + (missing ? ' field-missing' : '') + '">' +
+            esc(v.text) + speciesSrcTags(card, v.src) + '</div>';
+        });
+        html += '</div></div>';
+      });
+      html += '</section>';
+    });
+    html += '</div>';
+    html += '<div class="species-sources"><div class="species-sources-title">出处（可点开）</div>';
+    Object.keys(card.sources).forEach(function (k) {
+      var s = card.sources[k];
+      html += '<div class="src-item"><span class="src-type">' + esc(s.type) + '</span>' +
+        '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.label + " — " + s.citation) + '</a></div>';
+    });
+    html += '</div></article>';
+    return html;
+  }
+  function renderSpeciesCards() {
+    var box = document.getElementById("species-cards");
+    if (!box) return;
+    if (!state.speciesExpanded) {
+      box.innerHTML = "";
+      return;
+    }
+    var q = state.speciesQuery || "";
+    var nq = normSpeciesText(q);
+    var hint = document.getElementById("species-search-hint");
+    if (!nq) {
+      box.innerHTML = "";
+      if (hint) hint.textContent = "选择下方物种，或输入中文名、拉丁名、异名。";
+      return;
+    }
+    var cards = SPECIES_CARDS.filter(function (c) { return speciesMatchedAlias(c, q); });
+    if (hint) {
+      if (cards.length) {
+        hint.innerHTML = "匹配 <b>" + cards.length + "</b> 张卡：" +
+          cards.map(function (c) { return esc(c.zh) + "（ID: " + esc(c.id) + "）"; }).join("；");
+      } else {
+        hint.textContent = "未找到匹配的物种卡；可尝试中文名、拉丁名或异名。";
+      }
+    }
+    box.innerHTML = cards.length
+      ? cards.map(function (c) { return speciesCardHTML(c, q); }).join("")
+      : '<div class="species-empty">未找到匹配的物种卡。可输入中文名、拉丁名或异名，例如“大肠埃希菌”“Escherichia coli”“E. coli”。</div>';
+  }
+
+  var speciesInput = document.getElementById("species-search");
+  var speciesExpanded = document.getElementById("species-expanded");
+  var btnSpeciesExpand = document.getElementById("btn-species-expand");
+  if (btnSpeciesExpand && speciesExpanded) {
+    btnSpeciesExpand.addEventListener("click", function () {
+      state.speciesExpanded = !state.speciesExpanded;
+      speciesExpanded.hidden = !state.speciesExpanded;
+      btnSpeciesExpand.textContent = state.speciesExpanded ? "收起" : "展开";
+      renderSpeciesCards();
+      if (state.speciesExpanded && speciesInput) speciesInput.focus();
+    });
+  }
+  if (speciesInput) {
+    speciesInput.addEventListener("input", function () {
+      state.speciesQuery = speciesInput.value;
+      renderSpeciesCards();
+    });
+  }
+  var btnSpeciesReset = document.getElementById("btn-species-reset");
+  if (btnSpeciesReset) {
+    btnSpeciesReset.addEventListener("click", function () {
+      state.speciesQuery = "";
+      if (speciesInput) { speciesInput.value = ""; speciesInput.focus(); }
+      renderSpeciesCards();
+    });
+  }
+  document.querySelectorAll("[data-species-query]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var q = btn.getAttribute("data-species-query");
+      state.speciesQuery = q;
+      if (speciesInput) speciesInput.value = q;
+      renderSpeciesCards();
+      var first = document.querySelector("#species-cards .species-card");
+      if (first) first.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  renderSpeciesCards();
+})();
+</script>
+</body>
+</html>
